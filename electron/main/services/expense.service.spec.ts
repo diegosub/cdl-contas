@@ -294,3 +294,126 @@ describe('ExpenseService markPaid', () => {
     }
   });
 });
+
+describe('ExpenseService recurrence', () => {
+  let dbPath: string;
+  let gateway: DatabaseGateway;
+  let accounts: AccountService;
+  let cards: CardService;
+  let categories: CategoryService;
+  let expenses: ExpenseService;
+  let categoryId: string;
+  let accountId: string;
+
+  beforeEach(() => {
+    dbPath = path.join(os.tmpdir(), `syscong-exp-rec-${Date.now()}-${Math.random()}.sqlite`);
+    gateway = new DatabaseGateway();
+    gateway.open(dbPath);
+    gateway.migrate();
+    accounts = new AccountService(gateway);
+    cards = new CardService(gateway);
+    categories = new CategoryService(gateway);
+    expenses = new ExpenseService(gateway, accounts, cards);
+
+    categoryId = categories.create({ name: 'Moradia' }).id;
+    accountId = accounts.create({ name: 'Corrente', balance: 500 }).id;
+  });
+
+  afterEach(() => {
+    gateway.close();
+    for (const suffix of ['', '-wal', '-shm']) {
+      const p = dbPath + suffix;
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  });
+
+  it('materializes one occurrence on first list and does not duplicate on second', () => {
+    const template = expenses.create({
+      date: '2026-01-15',
+      categoryId,
+      description: 'Aluguel',
+      amount: 1500,
+      recurring: true,
+      type: 'simple',
+      accountId,
+    });
+
+    const first = expenses.list({ yearMonth: '2026-07' });
+    expect(first).toHaveLength(1);
+    expect(first[0].parentExpenseId).toBe(template.id);
+    expect(first[0].recurring).toBe(false);
+    expect(first[0].date).toBe('2026-07-15');
+
+    const second = expenses.list({ yearMonth: '2026-07' });
+    expect(second).toHaveLength(1);
+    expect(second[0].id).toBe(first[0].id);
+  });
+
+  it('clamps day 31 to last valid day of short months', () => {
+    expenses.create({
+      date: '2026-01-31',
+      categoryId,
+      description: 'Salário-dia',
+      amount: 10,
+      recurring: true,
+      type: 'simple',
+    });
+
+    const feb = expenses.list({ yearMonth: '2026-02' });
+    expect(feb).toHaveLength(1);
+    expect(feb[0].date).toBe('2026-02-28');
+
+    const apr = expenses.list({ yearMonth: '2026-04' });
+    expect(apr).toHaveLength(1);
+    expect(apr[0].date).toBe('2026-04-30');
+  });
+
+  it('only materializes the requested yearMonth, not other months', () => {
+    const template = expenses.create({
+      date: '2026-01-10',
+      categoryId,
+      description: 'Streaming',
+      amount: 40,
+      recurring: true,
+      type: 'simple',
+    });
+
+    expenses.list({ yearMonth: '2026-07' });
+
+    const all = expenses.list();
+    const occurrences = all.filter((e) => e.parentExpenseId === template.id);
+    expect(occurrences).toHaveLength(1);
+    expect(occurrences[0].date.startsWith('2026-07')).toBe(true);
+
+    const augustBefore = all.filter(
+      (e) => e.parentExpenseId === template.id && e.date.startsWith('2026-08'),
+    );
+    expect(augustBefore).toHaveLength(0);
+  });
+
+  it('preserves type and links on materialized occurrence', () => {
+    const cardId = cards.create({
+      name: 'Visa',
+      invoiceLimit: 1000,
+      dueDay: 5,
+      closingDay: 28,
+    }).id;
+
+    const template = expenses.create({
+      date: '2026-03-12',
+      categoryId,
+      description: 'Assinatura card',
+      amount: 55,
+      recurring: true,
+      type: 'card',
+      cardId,
+    });
+
+    const listed = expenses.list({ yearMonth: '2026-08' });
+    expect(listed).toHaveLength(1);
+    expect(listed[0].type).toBe('card');
+    expect(listed[0].cardId).toBe(cardId);
+    expect(listed[0].categoryId).toBe(categoryId);
+    expect(listed[0].parentExpenseId).toBe(template.id);
+  });
+});

@@ -7,6 +7,7 @@ import type {
 } from '../../../shared/ipc/contracts';
 import type { Expense } from '../../../shared/models';
 import { DomainError } from '../domain/errors';
+import { clampDay } from '../domain/invoice-cycle';
 import type { DatabaseGateway } from '../db/database-gateway';
 import type { AccountService } from './account.service';
 import type { CardService } from './card.service';
@@ -47,6 +48,17 @@ function mapRow(row: ExpenseRow): Expense {
   };
 }
 
+function parseYearMonth(yearMonth: string): { year: number; month: number } {
+  const [year, month] = yearMonth.split('-').map(Number);
+  return { year, month };
+}
+
+function occurrenceDate(yearMonth: string, templateDay: number): string {
+  const { year, month } = parseYearMonth(yearMonth);
+  const day = clampDay(year, month, templateDay);
+  return `${yearMonth}-${String(day).padStart(2, '0')}`;
+}
+
 export class ExpenseService {
   constructor(
     private readonly db: DatabaseGateway,
@@ -56,6 +68,7 @@ export class ExpenseService {
 
   list(filter?: ExpenseListFilter): Expense[] {
     if (filter?.yearMonth) {
+      this.materializeRecurring(filter.yearMonth);
       const rows = this.db
         .getDb()
         .prepare(
@@ -63,6 +76,7 @@ export class ExpenseService {
                   cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
            FROM expenses
            WHERE strftime('%Y-%m', date) = ?
+             AND NOT (recurring = 1 AND parentExpenseId IS NULL)
            ORDER BY date ASC, createdAt ASC`,
         )
         .all(filter.yearMonth) as ExpenseRow[];
@@ -300,6 +314,70 @@ export class ExpenseService {
     });
 
     return this.getById(existing.id)!;
+  }
+
+  materializeRecurring(yearMonth: string): void {
+    const templates = this.db
+      .getDb()
+      .prepare(
+        `SELECT id, date, categoryId, description, amount, recurring, paid, type,
+                cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
+         FROM expenses
+         WHERE recurring = 1 AND parentExpenseId IS NULL`,
+      )
+      .all() as ExpenseRow[];
+
+    const existsStmt = this.db
+      .getDb()
+      .prepare(
+        `SELECT 1 AS ok FROM expenses
+         WHERE parentExpenseId = ? AND strftime('%Y-%m', date) = ?
+         LIMIT 1`,
+      );
+
+    const insertStmt = this.db
+      .getDb()
+      .prepare(
+        `INSERT INTO expenses
+         (id, date, categoryId, description, amount, recurring, paid, type,
+          cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+
+    this.db.transaction(() => {
+      const now = new Date().toISOString();
+      const cardsToRecalc = new Set<string>();
+
+      for (const template of templates) {
+        const already = existsStmt.get(template.id, yearMonth) as { ok: number } | undefined;
+        if (already) continue;
+
+        const templateDay = Number(template.date.slice(8, 10));
+        const date = occurrenceDate(yearMonth, templateDay);
+        insertStmt.run(
+          uuidv4(),
+          date,
+          template.categoryId,
+          template.description,
+          template.amount,
+          template.type,
+          template.cardId,
+          template.accountId,
+          template.recurrenceRule,
+          template.id,
+          now,
+          now,
+        );
+
+        if (template.type === 'card' && template.cardId) {
+          cardsToRecalc.add(template.cardId);
+        }
+      }
+
+      for (const cid of cardsToRecalc) {
+        this.cards.recalculateSpentAmount(cid);
+      }
+    });
   }
 
   private validateAmount(amount: number): void {
