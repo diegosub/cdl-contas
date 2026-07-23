@@ -1,0 +1,158 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DatabaseGateway } from '../db/database-gateway';
+import { AccountService } from './account.service';
+import { CardService } from './card.service';
+import { CategoryService } from './category.service';
+import { ExpenseService } from './expense.service';
+
+describe('ExpenseService CRUD', () => {
+  let dbPath: string;
+  let gateway: DatabaseGateway;
+  let accounts: AccountService;
+  let cards: CardService;
+  let categories: CategoryService;
+  let expenses: ExpenseService;
+  let categoryId: string;
+  let accountId: string;
+  let cardId: string;
+
+  beforeEach(() => {
+    dbPath = path.join(os.tmpdir(), `syscong-exp-${Date.now()}-${Math.random()}.sqlite`);
+    gateway = new DatabaseGateway();
+    gateway.open(dbPath);
+    gateway.migrate();
+    accounts = new AccountService(gateway);
+    cards = new CardService(gateway);
+    categories = new CategoryService(gateway);
+    expenses = new ExpenseService(gateway, accounts, cards);
+
+    categoryId = categories.create({ name: 'Moradia' }).id;
+    accountId = accounts.create({ name: 'Corrente', balance: 500 }).id;
+    cardId = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 2000,
+      dueDay: 10,
+      closingDay: 3,
+    }).id;
+  });
+
+  afterEach(() => {
+    gateway.close();
+    for (const suffix of ['', '-wal', '-shm']) {
+      const p = dbPath + suffix;
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  });
+
+  it('rejects card expense without cardId', () => {
+    expect(() =>
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Compra',
+        amount: 50,
+        recurring: false,
+        type: 'card',
+      }),
+    ).toThrow(/cardId/i);
+  });
+
+  it('rejects simple expense that includes cardId', () => {
+    expect(() =>
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Aluguel',
+        amount: 100,
+        recurring: false,
+        type: 'simple',
+        cardId,
+      }),
+    ).toThrow(/cardId/i);
+  });
+
+  it('rejects amount less than or equal to zero', () => {
+    expect(() =>
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Zero',
+        amount: 0,
+        recurring: false,
+        type: 'simple',
+      }),
+    ).toThrow(/amount/i);
+
+    expect(() =>
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Negativo',
+        amount: -10,
+        recurring: false,
+        type: 'simple',
+      }),
+    ).toThrow(/amount/i);
+  });
+
+  it('creates paid simple expense with accountId writing ledger out and debiting balance', () => {
+    const created = expenses.create({
+      date: '2026-07-15',
+      categoryId,
+      description: 'Internet',
+      amount: 100,
+      recurring: false,
+      paid: true,
+      type: 'simple',
+      accountId,
+    });
+
+    expect(created.paid).toBe(true);
+    expect(accounts.getById(accountId)!.balance).toBe(400);
+
+    const ledger = accounts.getLedger(accountId);
+    const outs = ledger.filter((e) => e.expenseId === created.id && e.direction === 'out');
+    expect(outs).toHaveLength(1);
+    expect(outs[0].amount).toBe(100);
+  });
+
+  it('deletes paid simple expense reversing ledger and restoring balance', () => {
+    const created = expenses.create({
+      date: '2026-07-15',
+      categoryId,
+      description: 'Internet',
+      amount: 80,
+      recurring: false,
+      paid: true,
+      type: 'simple',
+      accountId,
+    });
+    expect(accounts.getById(accountId)!.balance).toBe(420);
+
+    expenses.delete(created.id);
+
+    expect(expenses.list()).toHaveLength(0);
+    expect(accounts.getById(accountId)!.balance).toBe(500);
+    expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(0);
+  });
+
+  it('creates card expense requiring cardId and recalculates spentAmount', () => {
+    const created = expenses.create({
+      date: '2026-07-20',
+      categoryId,
+      description: 'Mercado',
+      amount: 150,
+      recurring: false,
+      type: 'card',
+      cardId,
+    });
+
+    expect(created.type).toBe('card');
+    expect(created.cardId).toBe(cardId);
+    expect(created.accountId).toBeNull();
+    expect(cards.getById(cardId)!.spentAmount).toBe(150);
+  });
+});
