@@ -24,6 +24,9 @@ const api: SyscongApi = {
     create: (input) => ipcRenderer.invoke(IpcChannels.cards.create, input),
     update: (id, input) => ipcRenderer.invoke(IpcChannels.cards.update, id, input),
     delete: (id) => ipcRenderer.invoke(IpcChannels.cards.delete, id),
+    getStatement: (input) => ipcRenderer.invoke(IpcChannels.cards.getStatement, input),
+    payInvoice: (input) => ipcRenderer.invoke(IpcChannels.cards.payInvoice, input),
+    unpayInvoice: (input) => ipcRenderer.invoke(IpcChannels.cards.unpayInvoice, input),
   },
   expenses: {
     list: (filter) => ipcRenderer.invoke(IpcChannels.expenses.list, filter),
@@ -31,6 +34,18 @@ const api: SyscongApi = {
     update: (id, input) => ipcRenderer.invoke(IpcChannels.expenses.update, id, input),
     delete: (id) => ipcRenderer.invoke(IpcChannels.expenses.delete, id),
     markPaid: (input) => ipcRenderer.invoke(IpcChannels.expenses.markPaid, input),
+  },
+  settings: {
+    get: () => ipcRenderer.invoke(IpcChannels.settings.get),
+    update: (input) => ipcRenderer.invoke(IpcChannels.settings.update, input),
+  },
+  monthSummary: {
+    get: (input) => ipcRenderer.invoke(IpcChannels.monthSummary.get, input),
+  },
+  dashboard: {
+    lastSixMonths: (input) => ipcRenderer.invoke(IpcChannels.dashboard.lastSixMonths, input),
+    categoriesByMonth: (input) =>
+      ipcRenderer.invoke(IpcChannels.dashboard.categoriesByMonth, input),
   },
 };
 
