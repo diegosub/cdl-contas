@@ -14,7 +14,7 @@ const session = new SessionStore();
 const auth = new AuthService(gateway, session);
 const categories = new CategoryService(gateway);
 const accounts = new AccountService(gateway);
-const cards = new CardService(gateway);
+const cards = new CardService(gateway, accounts);
 const expenses = new ExpenseService(gateway, accounts, cards);
 
 /** Override via SYSCONG_DB_PATH for tests / local tooling. */

@@ -1,9 +1,20 @@
 import { v4 as uuidv4 } from 'uuid';
-import type { CardCreateInput, CardUpdateInput } from '../../../shared/ipc/contracts';
-import type { Card } from '../../../shared/models';
+import type {
+  CardCreateInput,
+  CardPayInvoiceInput,
+  CardStatementInput,
+  CardUnpayInvoiceInput,
+  CardUpdateInput,
+} from '../../../shared/ipc/contracts';
+import type { Card, CardInvoice, CardStatement, Expense } from '../../../shared/models';
 import { DomainError } from '../domain/errors';
-import { currentOpenCycle } from '../domain/invoice-cycle';
+import {
+  currentOpenCycle,
+  invoiceDueDate,
+  purchaseWindow,
+} from '../domain/invoice-cycle';
 import type { DatabaseGateway } from '../db/database-gateway';
+import type { AccountService } from './account.service';
 
 type CardRow = {
   id: string;
@@ -15,6 +26,35 @@ type CardRow = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+};
+
+type InvoiceRow = {
+  id: string;
+  cardId: string;
+  yearMonth: string;
+  total: number;
+  paid: number;
+  paidAt: string | null;
+  accountId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ExpenseRow = {
+  id: string;
+  date: string;
+  categoryId: string;
+  description: string;
+  amount: number;
+  recurring: number;
+  paid: number;
+  type: 'simple' | 'card';
+  cardId: string | null;
+  accountId: string | null;
+  recurrenceRule: string | null;
+  parentExpenseId: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 function mapRow(row: CardRow): Card {
@@ -31,6 +71,39 @@ function mapRow(row: CardRow): Card {
   };
 }
 
+function mapInvoice(row: InvoiceRow): CardInvoice {
+  return {
+    id: row.id,
+    cardId: row.cardId,
+    yearMonth: row.yearMonth,
+    total: row.total,
+    paid: row.paid === 1,
+    paidAt: row.paidAt,
+    accountId: row.accountId,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function mapExpense(row: ExpenseRow): Expense {
+  return {
+    id: row.id,
+    date: row.date,
+    categoryId: row.categoryId,
+    description: row.description,
+    amount: row.amount,
+    recurring: row.recurring === 1,
+    paid: row.paid === 1,
+    type: row.type,
+    cardId: row.cardId,
+    accountId: row.accountId,
+    recurrenceRule: row.recurrenceRule,
+    parentExpenseId: row.parentExpenseId,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
 function toDateString(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -44,8 +117,20 @@ function assertDayInRange(field: 'dueDay' | 'closingDay', value: number): void {
   }
 }
 
+function assertYearMonth(yearMonth: string): void {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(yearMonth)) {
+    throw new DomainError(
+      'VALIDATION_YEAR_MONTH',
+      `yearMonth must be YYYY-MM, got: ${yearMonth}`,
+    );
+  }
+}
+
 export class CardService {
-  constructor(private readonly db: DatabaseGateway) {}
+  constructor(
+    private readonly db: DatabaseGateway,
+    private readonly accounts: AccountService,
+  ) {}
 
   list(): Card[] {
     const rows = this.db
@@ -167,4 +252,161 @@ export class CardService {
 
     return spentAmount;
   }
+
+  getStatement(input: CardStatementInput): CardStatement {
+    assertYearMonth(input.yearMonth);
+    const card = this.getById(input.cardId);
+    if (!card) {
+      throw new DomainError('CARD_NOT_FOUND', `Card not found: ${input.cardId}`);
+    }
+
+    const expenses = this.cycleExpenses(card.id, card.closingDay, input.yearMonth);
+    const invoiceTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+    const invoice = this.getInvoice(card.id, input.yearMonth);
+    const due = invoiceDueDate(input.yearMonth, card.closingDay, card.dueDay);
+
+    return {
+      cardId: card.id,
+      cardName: card.name,
+      yearMonth: input.yearMonth,
+      dueDate: toDateString(due),
+      invoiceTotal,
+      invoicePaid: invoice?.paid === true,
+      expenses,
+      invoice,
+    };
+  }
+
+  payInvoice(input: CardPayInvoiceInput): CardInvoice {
+    assertYearMonth(input.yearMonth);
+    const card = this.getById(input.cardId);
+    if (!card) {
+      throw new DomainError('CARD_NOT_FOUND', `Card not found: ${input.cardId}`);
+    }
+
+    const account = this.accounts.getById(input.accountId);
+    if (!account) {
+      throw new DomainError('ACCOUNT_NOT_FOUND', `Account not found: ${input.accountId}`);
+    }
+
+    const existing = this.getInvoice(card.id, input.yearMonth);
+    if (existing?.paid) {
+      throw new DomainError('INVOICE_ALREADY_PAID', 'Invoice is already paid');
+    }
+
+    const expenses = this.cycleExpenses(card.id, card.closingDay, input.yearMonth);
+    const invoiceTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
+    if (invoiceTotal <= 0) {
+      throw new DomainError('INVOICE_EMPTY', 'Cannot pay an empty invoice (total is 0)');
+    }
+
+    if (account.balance < invoiceTotal) {
+      throw new DomainError(
+        'INVOICE_INSUFFICIENT_BALANCE',
+        'INVOICE_INSUFFICIENT_BALANCE: account balance is insufficient',
+      );
+    }
+
+    const now = new Date().toISOString();
+    const due = invoiceDueDate(input.yearMonth, card.closingDay, card.dueDay);
+    const entryDate = toDateString(due);
+
+    return this.db.transaction(() => {
+      const invoiceId = existing?.id ?? uuidv4();
+      if (existing) {
+        this.db
+          .getDb()
+          .prepare(
+            `UPDATE card_invoices
+             SET total = ?, paid = 1, paidAt = ?, accountId = ?, updatedAt = ?
+             WHERE id = ?`,
+          )
+          .run(invoiceTotal, now, input.accountId, now, invoiceId);
+      } else {
+        this.db
+          .getDb()
+          .prepare(
+            `INSERT INTO card_invoices
+             (id, cardId, yearMonth, total, paid, paidAt, accountId, createdAt, updatedAt)
+             VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+          )
+          .run(
+            invoiceId,
+            card.id,
+            input.yearMonth,
+            invoiceTotal,
+            now,
+            input.accountId,
+            now,
+            now,
+          );
+      }
+
+      this.accounts.applyInvoicePayment({
+        accountId: input.accountId,
+        invoiceId,
+        amount: invoiceTotal,
+        description: `Fatura ${card.name} ${input.yearMonth}`,
+        entryDate,
+      });
+
+      return this.getInvoice(card.id, input.yearMonth)!;
+    });
+  }
+
+  unpayInvoice(input: CardUnpayInvoiceInput): CardInvoice | void {
+    assertYearMonth(input.yearMonth);
+    const card = this.getById(input.cardId);
+    if (!card) {
+      throw new DomainError('CARD_NOT_FOUND', `Card not found: ${input.cardId}`);
+    }
+
+    const existing = this.getInvoice(card.id, input.yearMonth);
+    if (!existing || !existing.paid) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    return this.db.transaction(() => {
+      this.accounts.reverseInvoicePayment({ invoiceId: existing.id });
+      this.db
+        .getDb()
+        .prepare(
+          `UPDATE card_invoices
+           SET paid = 0, paidAt = NULL, accountId = NULL, updatedAt = ?
+           WHERE id = ?`,
+        )
+        .run(now, existing.id);
+      return this.getInvoice(card.id, input.yearMonth)!;
+    });
+  }
+
+  private getInvoice(cardId: string, yearMonth: string): CardInvoice | null {
+    const row = this.db
+      .getDb()
+      .prepare(
+        `SELECT id, cardId, yearMonth, total, paid, paidAt, accountId, createdAt, updatedAt
+         FROM card_invoices WHERE cardId = ? AND yearMonth = ?`,
+      )
+      .get(cardId, yearMonth) as InvoiceRow | undefined;
+    return row ? mapInvoice(row) : null;
+  }
+
+  private cycleExpenses(cardId: string, closingDay: number, yearMonth: string): Expense[] {
+    const window = purchaseWindow(yearMonth, closingDay);
+    const start = toDateString(window.start);
+    const end = toDateString(window.end);
+    const rows = this.db
+      .getDb()
+      .prepare(
+        `SELECT id, date, categoryId, description, amount, recurring, paid, type,
+                cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
+         FROM expenses
+         WHERE type = 'card' AND cardId = ? AND date >= ? AND date <= ?
+         ORDER BY date ASC, createdAt ASC`,
+      )
+      .all(cardId, start, end) as ExpenseRow[];
+    return rows.map(mapExpense);
+  }
 }
+

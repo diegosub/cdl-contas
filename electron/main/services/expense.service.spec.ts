@@ -26,7 +26,7 @@ describe('ExpenseService CRUD', () => {
     gateway.open(dbPath);
     gateway.migrate();
     accounts = new AccountService(gateway);
-    cards = new CardService(gateway);
+    cards = new CardService(gateway, accounts);
     categories = new CategoryService(gateway);
     expenses = new ExpenseService(gateway, accounts, cards);
 
@@ -250,7 +250,7 @@ describe('ExpenseService markPaid', () => {
     gateway.open(dbPath);
     gateway.migrate();
     accounts = new AccountService(gateway);
-    cards = new CardService(gateway);
+    cards = new CardService(gateway, accounts);
     categories = new CategoryService(gateway);
     expenses = new ExpenseService(gateway, accounts, cards);
 
@@ -407,7 +407,7 @@ describe('ExpenseService recurrence', () => {
     gateway.open(dbPath);
     gateway.migrate();
     accounts = new AccountService(gateway);
-    cards = new CardService(gateway);
+    cards = new CardService(gateway, accounts);
     categories = new CategoryService(gateway);
     expenses = new ExpenseService(gateway, accounts, cards);
 
