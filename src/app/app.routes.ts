@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { LoginPageComponent } from './features/auth/login-page.component';
+import { CategoriesPageComponent } from './features/categories/categories-page.component';
 import { PlaceholderPageComponent } from './features/placeholder/placeholder-page.component';
 import { ShellLayoutComponent } from './layout/shell-layout.component';
 
@@ -14,8 +15,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'categories' },
       {
         path: 'categories',
-        component: PlaceholderPageComponent,
-        data: { title: 'Categorias' },
+        component: CategoriesPageComponent,
       },
       {
         path: 'accounts',
