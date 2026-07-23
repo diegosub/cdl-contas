@@ -113,4 +113,64 @@ describe('AccountService', () => {
     const ledger = accounts.getLedger(created.id);
     expect(ledger.filter((e) => e.expenseId === 'exp-pay')).toHaveLength(0);
   });
+
+  it('applyInvoicePayment debits balance and writes ledger out with invoiceId', () => {
+    const created = accounts.create({ name: 'Fatura', balance: 200 });
+    accounts.applyInvoicePayment({
+      accountId: created.id,
+      invoiceId: 'inv-1',
+      amount: 75,
+      description: 'Fatura cartão',
+      entryDate: '2026-07-15',
+    });
+    expect(accounts.getById(created.id)!.balance).toBe(125);
+    const entry = accounts.getLedger(created.id).find((e) => e.invoiceId === 'inv-1');
+    expect(entry).toMatchObject({
+      direction: 'out',
+      amount: 75,
+      invoiceId: 'inv-1',
+      expenseId: null,
+      description: 'Fatura cartão',
+    });
+  });
+
+  it('applyInvoicePayment rejects insufficient balance without side effects', () => {
+    const created = accounts.create({ name: 'Curta', balance: 50 });
+    const ledgerBefore = accounts.getLedger(created.id);
+    expect(() =>
+      accounts.applyInvoicePayment({
+        accountId: created.id,
+        invoiceId: 'inv-fail',
+        amount: 51,
+        description: 'Fatura',
+        entryDate: '2026-07-15',
+      }),
+    ).toThrow(/insufficient|balance/i);
+    expect(accounts.getById(created.id)!.balance).toBe(50);
+    expect(accounts.getLedger(created.id)).toEqual(ledgerBefore);
+  });
+
+  it('reverseInvoicePayment credits balance and removes ledger by invoiceId', () => {
+    const created = accounts.create({ name: 'Estorno', balance: 100 });
+    accounts.applyInvoicePayment({
+      accountId: created.id,
+      invoiceId: 'inv-rev',
+      amount: 40,
+      description: 'Fatura',
+      entryDate: '2026-07-01',
+    });
+    accounts.reverseInvoicePayment({ invoiceId: 'inv-rev' });
+    expect(accounts.getById(created.id)!.balance).toBe(100);
+    expect(accounts.getLedger(created.id).filter((e) => e.invoiceId === 'inv-rev')).toHaveLength(
+      0,
+    );
+  });
+
+  it('reverseInvoicePayment is a safe no-op when ledger entry is missing', () => {
+    const created = accounts.create({ name: 'Vazia', balance: 80 });
+    const before = accounts.getLedger(created.id);
+    accounts.reverseInvoicePayment({ invoiceId: 'missing-inv' });
+    expect(accounts.getById(created.id)!.balance).toBe(80);
+    expect(accounts.getLedger(created.id)).toEqual(before);
+  });
 });

@@ -60,6 +60,18 @@ export type ReverseExpensePaymentInput = {
   expenseId: string;
 };
 
+export type ApplyInvoicePaymentInput = {
+  accountId: string;
+  invoiceId: string;
+  amount: number;
+  description: string;
+  entryDate: string;
+};
+
+export type ReverseInvoicePaymentInput = {
+  invoiceId: string;
+};
+
 export class AccountService {
   constructor(private readonly db: DatabaseGateway) {}
 
@@ -210,6 +222,66 @@ export class AccountService {
       .getDb()
       .prepare(`UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ?`)
       .run(row.amount, now, input.accountId);
+    this.db.getDb().prepare(`DELETE FROM account_ledger WHERE id = ?`).run(row.id);
+  }
+
+  /**
+   * Debit account and write ledger `out` linked to invoiceId.
+   * Requires balance >= amount; throws without side effects if insufficient.
+   * Caller owns the transaction.
+   */
+  applyInvoicePayment(input: ApplyInvoicePaymentInput): void {
+    const account = this.getById(input.accountId, { includeDeleted: true });
+    if (!account) {
+      throw new Error(`Account not found: ${input.accountId}`);
+    }
+    if (account.balance < input.amount) {
+      throw new Error('INVOICE_INSUFFICIENT_BALANCE: account balance is insufficient');
+    }
+    const now = new Date().toISOString();
+    this.db
+      .getDb()
+      .prepare(`UPDATE accounts SET balance = balance - ?, updatedAt = ? WHERE id = ?`)
+      .run(input.amount, now, input.accountId);
+    this.db
+      .getDb()
+      .prepare(
+        `INSERT INTO account_ledger
+         (id, accountId, expenseId, invoiceId, description, amount, entryDate, direction)
+         VALUES (?, ?, NULL, ?, ?, ?, ?, 'out')`,
+      )
+      .run(
+        uuidv4(),
+        input.accountId,
+        input.invoiceId,
+        input.description,
+        input.amount,
+        input.entryDate,
+      );
+  }
+
+  /**
+   * Remove invoice ledger `out` by invoiceId and credit the account.
+   * Safe no-op if no matching entry. Caller owns the transaction.
+   */
+  reverseInvoicePayment(input: ReverseInvoicePaymentInput): void {
+    const row = this.db
+      .getDb()
+      .prepare(
+        `SELECT id, accountId, amount FROM account_ledger
+         WHERE invoiceId = ? AND direction = 'out'`,
+      )
+      .get(input.invoiceId) as { id: string; accountId: string; amount: number } | undefined;
+
+    if (!row) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+    this.db
+      .getDb()
+      .prepare(`UPDATE accounts SET balance = balance + ?, updatedAt = ? WHERE id = ?`)
+      .run(row.amount, now, row.accountId);
     this.db.getDb().prepare(`DELETE FROM account_ledger WHERE id = ?`).run(row.id);
   }
 }
