@@ -1,0 +1,25 @@
+appId: com.syscong.app
+productName: Syscong
+copyright: Copyright © Syscong
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist-electron/**/*
+  - dist/syscong/**/*
+  - package.json
+asarUnpack:
+  - '**/*.{node,dylib}'
+  - '**/better-sqlite3/**/*'
+mac:
+  category: public.app-category.finance
+  target:
+    - dmg
+    - zip
+  identity: null
+win:
+  target:
+    - nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
