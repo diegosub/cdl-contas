@@ -22,6 +22,7 @@ export interface LedgerEntry {
   id: string;
   accountId: string;
   expenseId: string | null;
+  invoiceId: string | null;
   description: string;
   amount: number;
   entryDate: string;

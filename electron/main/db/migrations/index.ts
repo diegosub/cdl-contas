@@ -127,6 +127,16 @@ const migrations: Migration[] = [
       settings.run('income', '0');
     },
   },
+  {
+    version: 2,
+    name: 'account_ledger_invoice_id',
+    up: (db) => {
+      db.exec(`
+        ALTER TABLE account_ledger ADD COLUMN invoiceId TEXT;
+        CREATE INDEX idx_account_ledger_invoiceId ON account_ledger(invoiceId);
+      `);
+    },
+  },
 ];
 
 export function applyMigrations(db: Database.Database): void {

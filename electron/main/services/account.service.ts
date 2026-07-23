@@ -16,6 +16,7 @@ type LedgerRow = {
   id: string;
   accountId: string;
   expenseId: string | null;
+  invoiceId: string | null;
   description: string;
   amount: number;
   entryDate: string;
@@ -38,6 +39,7 @@ function mapLedger(row: LedgerRow): LedgerEntry {
     id: row.id,
     accountId: row.accountId,
     expenseId: row.expenseId,
+    invoiceId: row.invoiceId ?? null,
     description: row.description,
     amount: row.amount,
     entryDate: row.entryDate,
@@ -152,7 +154,7 @@ export class AccountService {
     const rows = this.db
       .getDb()
       .prepare(
-        `SELECT id, accountId, expenseId, description, amount, entryDate, direction
+        `SELECT id, accountId, expenseId, invoiceId, description, amount, entryDate, direction
          FROM account_ledger
          WHERE accountId = ?
          ORDER BY entryDate ASC, id ASC`,
