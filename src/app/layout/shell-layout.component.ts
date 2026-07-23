@@ -15,6 +15,8 @@ import { AuthApi } from '../core/api/auth.api';
           <a routerLink="/accounts" routerLinkActive="active">Contas</a>
           <a routerLink="/cards" routerLinkActive="active">Cartões</a>
           <a routerLink="/expenses" routerLinkActive="active">Despesas</a>
+          <a routerLink="/month" routerLinkActive="active">Mês</a>
+          <a routerLink="/dashboards" routerLinkActive="active">Dashboards</a>
         </nav>
         <button type="button" (click)="logout()">Sair</button>
       </header>
