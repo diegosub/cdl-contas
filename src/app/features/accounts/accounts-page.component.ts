@@ -70,77 +70,59 @@ import { AccountsApi } from '../../core/api/accounts.api';
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      max-width: 640px;
+    .name {
+      flex: 1;
+      min-width: 8rem;
+      font-weight: 600;
     }
-    .form {
+    .balance {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--teal-deep);
+    }
+    .ledger {
+      margin-top: 0.35rem;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
+      backdrop-filter: blur(8px);
     }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.9rem;
+    .ledger h3 {
+      font-size: 1.1rem;
     }
-    input {
-      padding: 0.5rem;
-      font-size: 1rem;
-    }
-    .actions {
-      display: flex;
-      gap: 0.5rem;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
-    }
-    .list,
     .ledger ul {
       list-style: none;
       padding: 0;
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
-    .list > li,
     .ledger li {
       display: flex;
-      align-items: center;
       gap: 0.75rem;
       flex-wrap: wrap;
+      padding: 0.45rem 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 0.92rem;
     }
-    .name {
-      flex: 1;
-      min-width: 8rem;
-    }
-    .balance {
-      font-variant-numeric: tabular-nums;
-    }
-    .empty {
-      color: #666;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-    }
-    .ledger {
-      border-top: 1px solid #ddd;
-      padding-top: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
+    .ledger li.empty {
+      color: var(--ink-muted);
+      border: none;
     }
     .in {
-      color: #0a7a32;
+      color: var(--teal-deep);
+      font-weight: 700;
+      margin-left: auto;
     }
     .out {
-      color: #b00020;
+      color: var(--danger);
+      font-weight: 700;
+      margin-left: auto;
     }
   `,
 })

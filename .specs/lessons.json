@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 9,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "ac_gap::every crud update ac needs a unit assertion on the persisted fields and side effect invariants not only create list delete",
+      "text": "Every CRUD update AC needs a unit assertion on the persisted fields and side-effect invariants, not only create/list/delete",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "CAT/ACC/CARD/EXP update ACs — validation.md (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:33:53Z",
+      "last_seen": "2026-07-23T20:33:53Z"
+    },
+    {
+      "id": "L-002",
+      "key": "ac_gap::spec bounded numeric fields e g day of month 1 31 must be validated in the service and covered by a rejecting unit test",
+      "text": "Spec-bounded numeric fields (e.g. day-of-month 1-31) must be validated in the service and covered by a rejecting unit test",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Edge dueDay/closingDay 1-31 — validation.md; card.service.ts create (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:33:53Z",
+      "last_seen": "2026-07-23T20:33:53Z"
+    },
+    {
+      "id": "L-003",
+      "key": "ac_gap::domain guard branches that reject invalid fks or no op state transitions need explicit assertions not just implementation presence",
+      "text": "Domain guard branches that reject invalid FKs or no-op state transitions need explicit assertions, not just implementation presence",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "Edge invalid FK + markPaid unpaid no-op — validation.md (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:33:53Z",
+      "last_seen": "2026-07-23T20:33:53Z"
+    },
+    {
+      "id": "L-004",
+      "key": "spec_precision_gap::when the spec requires resolving a historical name assert the name string not only that the soft deleted row is readable",
+      "text": "When the spec requires resolving a historical name, assert the name string, not only that the soft-deleted row is readable",
+      "signal": "spec_precision_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "CARD soft-deleted name resolve — card.service.spec.ts:77 (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:33:53Z",
+      "last_seen": "2026-07-23T20:33:53Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::every crud update path must have a unit test asserting persisted field values not only create list delete",
+      "text": "Every CRUD update path must have a unit test asserting persisted field values, not only create/list/delete",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md:CAT/ACC/CARD/EXP update ACs (pre-fix) (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:42:57Z",
+      "last_seen": "2026-07-23T20:42:57Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::validate bounded numeric domain fields e g day of month 1 31 in the service create update path with rejecting unit tests",
+      "text": "Validate bounded numeric domain fields (e.g. day-of-month 1-31) in the service create/update path with rejecting unit tests",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md:dueDay/closingDay edge (pre-fix) (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:42:57Z",
+      "last_seen": "2026-07-23T20:42:57Z"
+    },
+    {
+      "id": "L-007",
+      "key": "ac_gap::reject nonexistent foreign keys on create with specific error codes and assert those codes in unit tests",
+      "text": "Reject nonexistent foreign keys on create with specific error codes and assert those codes in unit tests",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md:invalid FK edge (pre-fix) (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:42:57Z",
+      "last_seen": "2026-07-23T20:42:57Z"
+    },
+    {
+      "id": "L-008",
+      "key": "spec_precision_gap::when resolving soft deleted entities for history assert the identifying fields e g name not only deletedat",
+      "text": "When resolving soft-deleted entities for history, assert the identifying fields (e.g. name), not only deletedAt",
+      "signal": "spec_precision_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "task-01-input"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md:card soft-delete name resolve (pre-fix) (electron/main/services)"
+      ],
+      "created": "2026-07-23T20:42:57Z",
+      "last_seen": "2026-07-23T20:42:57Z"
+    }
+  ]
+}

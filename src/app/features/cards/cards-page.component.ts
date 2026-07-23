@@ -62,63 +62,7 @@ import { CardsApi } from '../../core/api/cards.api';
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      max-width: 640px;
-    }
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.9rem;
-    }
-    input {
-      padding: 0.5rem;
-      font-size: 1rem;
-    }
-    .actions,
-    .row-actions {
-      display: flex;
-      gap: 0.5rem;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
-    }
-    .list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    li {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      align-items: flex-start;
-      flex-wrap: wrap;
-    }
-    .info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-    }
-    .empty {
-      color: #666;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-    }
+    /* inherits global .page / .form / .list */
   `,
 })
 export class CardsPageComponent implements OnInit {

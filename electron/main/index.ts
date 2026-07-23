@@ -45,7 +45,9 @@ function createWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true,
+      // Sandboxed preload cannot require app modules (shared/ipc/contracts).
+      // Security model remains contextIsolation + no nodeIntegration (AD-002).
+      sandbox: false,
     },
   });
 

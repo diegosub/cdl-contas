@@ -47,63 +47,16 @@ import { CategoriesApi } from '../../core/api/categories.api';
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      max-width: 560px;
-    }
-    .form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.9rem;
-    }
-    input {
-      padding: 0.5rem;
-      font-size: 1rem;
-    }
-    .actions {
-      display: flex;
-      gap: 0.5rem;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
-    }
-    .list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    li {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
     .swatch {
-      width: 1rem;
-      height: 1rem;
-      border-radius: 2px;
-      border: 1px solid #bbb;
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      flex-shrink: 0;
     }
     .name {
       flex: 1;
-    }
-    .empty {
-      color: #666;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
+      font-weight: 600;
     }
   `,
 })

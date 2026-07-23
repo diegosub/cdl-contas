@@ -57,7 +57,9 @@ function currentYearMonth(): string {
                 }
               </select>
             </label>
-            <button type="button" [disabled]="!accountId" (click)="pay()">Pagar fatura</button>
+            <button type="button" class="primary" [disabled]="!accountId" (click)="pay()">
+              Pagar fatura
+            </button>
           } @else {
             <button type="button" (click)="unpay()">Estornar</button>
           }
@@ -66,74 +68,27 @@ function currentYearMonth(): string {
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      max-width: 720px;
+    a {
+      color: var(--teal-deep);
+      font-weight: 600;
+      text-decoration: none;
     }
-    h2 {
-      margin: 0;
+    a:hover {
+      text-decoration: underline;
     }
     .meta {
-      margin: 0.35rem 0 0;
-      color: #555;
-    }
-    a {
-      color: #333;
-    }
-    .list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    li {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 0.75rem;
-    }
-    .info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-    }
-    .empty {
-      color: #666;
-      border: none;
+      margin: 0.4rem 0 0;
+      color: var(--ink-muted);
     }
     .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: end;
-    }
-    label {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      font-size: 0.9rem;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
     }
     select {
-      padding: 0.5rem;
-      font-size: 1rem;
       min-width: 14rem;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
-    }
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.6;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
     }
   `,
 })

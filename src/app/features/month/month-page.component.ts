@@ -149,50 +149,60 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      max-width: 720px;
-    }
     .month-nav {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
     }
     .month-nav h2 {
       margin: 0;
-      min-width: 6rem;
+      min-width: 7rem;
       text-align: center;
+      font-size: 1.85rem;
     }
     .indicators {
       display: flex;
       flex-wrap: wrap;
-      gap: 1rem;
+      gap: 0.85rem;
       align-items: end;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow-soft);
     }
     .stat {
       display: flex;
       flex-direction: column;
       gap: 0.2rem;
-      min-width: 5.5rem;
+      min-width: 5.8rem;
+      padding-right: 0.5rem;
     }
     .stat .label {
-      font-size: 0.8rem;
-      color: #555;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .stat strong {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
     }
     .inline-field {
       display: flex;
       flex-direction: column;
       gap: 0.25rem;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-soft);
     }
     .inline-field.small {
       max-width: 6rem;
     }
     .inline-field input {
-      padding: 0.4rem;
-      font-size: 1rem;
       width: 7rem;
     }
     .inline-field.small input {
@@ -201,81 +211,46 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
     .alerts-summary {
       list-style: none;
       margin: 0;
-      padding: 0;
+      padding: 0.7rem 0.9rem;
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
-      font-size: 0.85rem;
-      color: #555;
+      font-size: 0.88rem;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 42, 67, 0.04);
+      border: 1px dashed var(--line-strong);
     }
     .alerts-summary .warning {
-      color: #9a6700;
+      color: var(--warning);
     }
     .alerts-summary .critical {
-      color: #b00020;
+      color: var(--critical);
+      font-weight: 600;
     }
     .block h3 {
-      margin: 0 0 0.5rem;
+      margin: 0 0 0.55rem;
+      font-size: 1.15rem;
     }
-    .list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    li {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 0.75rem;
-    }
-    li.clickable {
+    .list > li.clickable {
       cursor: pointer;
     }
-    li.clickable:hover {
-      background: #fafafa;
-    }
-    .info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      flex: 1;
-      min-width: 12rem;
+    .list > li.clickable:hover {
+      transform: translateY(-1px);
+      border-color: rgba(15, 124, 120, 0.45);
     }
     .badge {
       display: inline-block;
       margin-left: 0.4rem;
-      font-size: 0.7rem;
-      font-weight: 600;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
     }
     .badge.warning {
-      color: #9a6700;
+      color: var(--warning);
     }
     .badge.critical {
-      color: #b00020;
-    }
-    .checkbox.inline {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.85rem;
-    }
-    .empty {
-      color: #666;
-      border: none;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
+      color: var(--critical);
     }
   `,
 })

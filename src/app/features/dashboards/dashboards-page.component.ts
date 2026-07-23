@@ -54,56 +54,36 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
     </section>
   `,
   styles: `
-    .page {
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-      max-width: 720px;
-    }
-    h2,
-    h3 {
-      margin: 0;
-    }
     .block {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow-soft);
+    }
+    .block h3 {
+      font-size: 1.15rem;
     }
     .month-nav {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
     }
     .month-nav h3 {
-      min-width: 6rem;
+      min-width: 7rem;
       text-align: center;
-    }
-    .list {
-      list-style: none;
-      padding: 0;
       margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
     }
-    li {
-      display: flex;
+    .list > li {
       justify-content: space-between;
-      gap: 1rem;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 0.5rem;
     }
-    .empty {
-      color: #666;
-      border: none;
-    }
-    .error {
-      color: #b00020;
-      margin: 0;
-    }
-    button {
-      cursor: pointer;
-      padding: 0.4rem 0.75rem;
+    .list > li strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--teal-deep);
     }
   `,
 })

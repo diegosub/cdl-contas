@@ -38,11 +38,12 @@ import type { DashboardMonthTotal } from '../../../../shared/models';
       display: block;
     }
     .bar {
-      fill: #4a5568;
+      fill: var(--teal);
     }
     .label {
       font-size: 10px;
-      fill: #333;
+      font-family: var(--font-body);
+      fill: var(--ink-muted);
     }
   `,
 })

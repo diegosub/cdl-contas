@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "skills": {
+    "tlc-spec-driven": {
+      "name": "tlc-spec-driven",
+      "source": "local",
+      "contentHash": "e3d5c4dec38bff044207b31229fb28114d5fdb79f2c7200f3ec49a13a70024e1",
+      "installedAt": "2026-07-23T19:16:28.052Z",
+      "updatedAt": "2026-07-23T19:16:28.164Z",
+      "agents": [
+        "cursor",
+        "claude-code",
+        "windsurf"
+      ],
+      "method": "copy",
+      "global": false
+    },
+    "technical-design-doc-creator": {
+      "name": "technical-design-doc-creator",
+      "source": "local",
+      "contentHash": "d05974df076f695f96b4e4c263ad19f2aaffe8ee6248c1b07a634dd9ed0ea51e",
+      "installedAt": "2026-07-23T19:20:02.910Z",
+      "updatedAt": "2026-07-23T19:20:02.923Z",
+      "agents": [
+        "cursor",
+        "claude-code",
+        "github-copilot"
+      ],
+      "method": "copy",
+      "global": false
+    }
+  }
+}
