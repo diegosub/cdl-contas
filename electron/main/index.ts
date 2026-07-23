@@ -6,7 +6,10 @@ import { AccountService } from './services/account.service';
 import { AuthService } from './services/auth.service';
 import { CardService } from './services/card.service';
 import { CategoryService } from './services/category.service';
+import { DashboardService } from './services/dashboard.service';
 import { ExpenseService } from './services/expense.service';
+import { MonthSummaryService } from './services/month-summary.service';
+import { SettingsService } from './services/settings.service';
 import { SessionStore } from './session/session-store';
 
 const gateway = new DatabaseGateway();
@@ -16,6 +19,9 @@ const categories = new CategoryService(gateway);
 const accounts = new AccountService(gateway);
 const cards = new CardService(gateway, accounts);
 const expenses = new ExpenseService(gateway, accounts, cards);
+const settings = new SettingsService(gateway);
+const monthSummary = new MonthSummaryService(gateway, expenses, cards, settings);
+const dashboard = new DashboardService(gateway, cards);
 
 /** Override via SYSCONG_DB_PATH for tests / local tooling. */
 export function resolveDbPath(): string {
@@ -49,7 +55,16 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   bootDatabase();
-  registerIpcHandlers({ auth, categories, accounts, cards, expenses });
+  registerIpcHandlers({
+    auth,
+    categories,
+    accounts,
+    cards,
+    expenses,
+    settings,
+    monthSummary,
+    dashboard,
+  });
   createWindow();
 
   app.on('activate', () => {
