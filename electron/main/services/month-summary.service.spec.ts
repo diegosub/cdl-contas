@@ -1,0 +1,256 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DatabaseGateway } from '../db/database-gateway';
+import { AccountService } from './account.service';
+import { CardService } from './card.service';
+import { CategoryService } from './category.service';
+import { ExpenseService } from './expense.service';
+import { MonthSummaryService } from './month-summary.service';
+import { SettingsService } from './settings.service';
+
+describe('MonthSummaryService', () => {
+  let dbPath: string;
+  let gateway: DatabaseGateway;
+  let accounts: AccountService;
+  let cards: CardService;
+  let categories: CategoryService;
+  let expenses: ExpenseService;
+  let settings: SettingsService;
+  let monthSummary: MonthSummaryService;
+
+  beforeEach(() => {
+    dbPath = path.join(os.tmpdir(), `syscong-month-${Date.now()}-${Math.random()}.sqlite`);
+    gateway = new DatabaseGateway();
+    gateway.open(dbPath);
+    gateway.migrate();
+    accounts = new AccountService(gateway);
+    cards = new CardService(gateway, accounts);
+    categories = new CategoryService(gateway);
+    expenses = new ExpenseService(gateway, accounts, cards);
+    settings = new SettingsService(gateway);
+    monthSummary = new MonthSummaryService(gateway, expenses, cards, settings);
+  });
+
+  afterEach(() => {
+    gateway.close();
+    for (const suffix of ['', '-wal', '-shm']) {
+      const p = dbPath + suffix;
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  });
+
+  it('materializes recurring expenses for the requested yearMonth', () => {
+    const category = categories.create({ name: 'Casa' });
+    const account = accounts.create({ name: 'Corrente', balance: 1000 });
+    expenses.create({
+      date: '2026-01-05',
+      categoryId: category.id,
+      description: 'Netflix',
+      amount: 55,
+      recurring: true,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+
+    const summary = monthSummary.get('2026-07');
+    expect(summary.simpleExpenses.some((e) => e.description === 'Netflix' && e.amount === 55)).toBe(
+      true,
+    );
+    expect(summary.simpleExpenses.find((e) => e.description === 'Netflix')!.date).toBe(
+      '2026-07-05',
+    );
+  });
+
+  it('includes all active cards in cardGroups even with invoiceTotal 0', () => {
+    cards.create({ name: 'Vazio', invoiceLimit: 1000, dueDay: 15, closingDay: 10 });
+    cards.create({ name: 'Outro', invoiceLimit: 2000, dueDay: 20, closingDay: 5 });
+
+    const summary = monthSummary.get('2026-07');
+    expect(summary.cardGroups).toHaveLength(2);
+    expect(summary.cardGroups.map((g) => g.cardName).sort()).toEqual(['Outro', 'Vazio']);
+    expect(summary.cardGroups.every((g) => g.invoiceTotal === 0 && g.expenseCount === 0)).toBe(
+      true,
+    );
+    expect(summary.cardGroups.every((g) => g.invoicePaid === false)).toBe(true);
+  });
+
+  it('computes totalPaid / totalPending / totalExpenses with card via invoice paid status', () => {
+    const category = categories.create({ name: 'Geral' });
+    const account = accounts.create({ name: 'Corrente', balance: 1000 });
+    const card = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 5000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+
+    expenses.create({
+      date: '2026-07-02',
+      categoryId: category.id,
+      description: 'Simples paga',
+      amount: 100,
+      recurring: false,
+      paid: true,
+      type: 'simple',
+      accountId: account.id,
+    });
+    expenses.create({
+      date: '2026-07-03',
+      categoryId: category.id,
+      description: 'Simples pendente',
+      amount: 40,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+    expenses.create({
+      date: '2026-06-20',
+      categoryId: category.id,
+      description: 'Card ciclo',
+      amount: 80,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+
+    const unpaid = monthSummary.get('2026-07');
+    // card unpaid → pending; simples: 100 paid + 40 pending
+    expect(unpaid.totalPaid).toBe(100);
+    expect(unpaid.totalPending).toBe(40 + 80);
+    expect(unpaid.totalExpenses).toBe(220);
+
+    cards.payInvoice({ cardId: card.id, yearMonth: '2026-07', accountId: account.id });
+    const paid = monthSummary.get('2026-07');
+    expect(paid.totalPaid).toBe(100 + 80);
+    expect(paid.totalPending).toBe(40);
+    expect(paid.totalExpenses).toBe(220);
+  });
+
+  it('remainingToSpend can be negative when expenses exceed spendingLimit', () => {
+    const category = categories.create({ name: 'Geral' });
+    const account = accounts.create({ name: 'Corrente', balance: 500 });
+    settings.update({ spendingLimit: 50 });
+    expenses.create({
+      date: '2026-07-10',
+      categoryId: category.id,
+      description: 'Grande',
+      amount: 120,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+
+    const summary = monthSummary.get('2026-07');
+    expect(summary.spendingLimit).toBe(50);
+    expect(summary.totalExpenses).toBe(120);
+    expect(summary.remainingToSpend).toBe(-70);
+  });
+
+  it('includes alerts for unpaid simples and invoices near due', () => {
+    const category = categories.create({ name: 'Geral' });
+    const account = accounts.create({ name: 'Corrente', balance: 500 });
+    // closingDay=10, dueDay=15 → Jul dueDate 2026-07-15
+    const card = cards.create({
+      name: 'Cartão',
+      invoiceLimit: 1000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+    expenses.create({
+      date: '2026-07-14',
+      categoryId: category.id,
+      description: 'Quase vence',
+      amount: 30,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+    expenses.create({
+      date: '2026-06-20',
+      categoryId: category.id,
+      description: 'Fatura item',
+      amount: 50,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+    settings.update({ dueAlertDays: 3 });
+
+    const asOf = new Date(Date.UTC(2026, 6, 12, 12)); // Jul 12 → simple in 2 days warning; invoice due Jul 15 = 3 days warning
+    const summary = monthSummary.get('2026-07', asOf);
+    expect(summary.alerts.length).toBeGreaterThanOrEqual(2);
+    expect(summary.alerts.some((a) => a.kind === 'simple' && a.severity === 'warning')).toBe(
+      true,
+    );
+    expect(summary.alerts.some((a) => a.kind === 'invoice' && a.severity === 'warning')).toBe(
+      true,
+    );
+  });
+
+  it('rejects invalid yearMonth', () => {
+    expect(() => monthSummary.get('2026-13')).toThrow(/yearMonth|VALIDATION_YEAR_MONTH/i);
+    expect(() => monthSummary.get('July')).toThrow(/yearMonth|VALIDATION_YEAR_MONTH/i);
+    expect(() => monthSummary.get('2026-7')).toThrow(/yearMonth|VALIDATION_YEAR_MONTH/i);
+  });
+
+  it('attributes card expenses by invoice purchase window, not calendar month', () => {
+    const category = categories.create({ name: 'Geral' });
+    const account = accounts.create({ name: 'Corrente', balance: 500 });
+    // closingDay=10 → Jul window Jun 11–Jul 10
+    const card = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 3000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+
+    // Dated June but belongs to July invoice cycle
+    expenses.create({
+      date: '2026-06-15',
+      categoryId: category.id,
+      description: 'Card junho→julho',
+      amount: 75,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+    // Calendar July simple
+    expenses.create({
+      date: '2026-07-05',
+      categoryId: category.id,
+      description: 'Simples julho',
+      amount: 25,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+    // Card dated July 15 → Aug cycle (after Jul 10 close) — not in July invoice
+    expenses.create({
+      date: '2026-07-15',
+      categoryId: category.id,
+      description: 'Card jul→ago',
+      amount: 200,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+
+    const summary = monthSummary.get('2026-07');
+    const group = summary.cardGroups.find((g) => g.cardId === card.id)!;
+    expect(group.invoiceTotal).toBe(75);
+    expect(group.expenseCount).toBe(1);
+    expect(summary.simpleExpenses.map((e) => e.description)).toEqual(['Simples julho']);
+    expect(summary.totalExpenses).toBe(75 + 25);
+  });
+});
