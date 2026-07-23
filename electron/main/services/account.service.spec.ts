@@ -40,6 +40,16 @@ describe('AccountService', () => {
     expect(ledger[0].description).toMatch(/abertura/i);
   });
 
+  it('updates account name without altering balance or ledger', () => {
+    const created = accounts.create({ name: 'Corrente', balance: 100 });
+    const ledgerBefore = accounts.getLedger(created.id);
+
+    const updated = accounts.update(created.id, { name: 'Conta Nova' });
+    expect(updated.name).toBe('Conta Nova');
+    expect(updated.balance).toBe(100);
+    expect(accounts.getLedger(created.id)).toEqual(ledgerBefore);
+  });
+
   it('creates account with zero balance without opening ledger entry', () => {
     const created = accounts.create({ name: 'Vazia', balance: 0 });
     expect(created.balance).toBe(0);

@@ -36,6 +36,14 @@ describe('CategoryService', () => {
     expect(created.updatedAt).toBeTruthy();
   });
 
+  it('updates category name and color and persists', () => {
+    const created = categories.create({ name: 'Antes', color: '#111111' });
+    const updated = categories.update(created.id, { name: 'Depois', color: '#222222' });
+    expect(updated.name).toBe('Depois');
+    expect(updated.color).toBe('#222222');
+    expect(categories.getById(created.id)).toEqual(updated);
+  });
+
   it('list returns only non-deleted categories', () => {
     const a = categories.create({ name: 'A' });
     const b = categories.create({ name: 'B' });

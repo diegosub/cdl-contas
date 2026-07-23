@@ -156,6 +156,81 @@ describe('ExpenseService CRUD', () => {
     expect(created.accountId).toBeNull();
     expect(cards.getById(cardId)!.spentAmount).toBe(150);
   });
+
+  it('updates expense description and amount and persists', () => {
+    const created = expenses.create({
+      date: '2026-07-01',
+      categoryId,
+      description: 'Antes',
+      amount: 40,
+      recurring: false,
+      type: 'simple',
+      accountId,
+    });
+
+    const updated = expenses.update(created.id, {
+      description: 'Depois',
+      amount: 55,
+    });
+    expect(updated.description).toBe('Depois');
+    expect(updated.amount).toBe(55);
+    expect(expenses.getById(created.id)).toEqual(updated);
+  });
+
+  it('rejects nonexistent categoryId, cardId, and accountId on create', () => {
+    const missing = '00000000-0000-4000-8000-000000000099';
+
+    try {
+      expenses.create({
+        date: '2026-07-01',
+        categoryId: missing,
+        description: 'Sem categoria',
+        amount: 10,
+        recurring: false,
+        type: 'simple',
+      });
+      expect.fail('expected category validation');
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe('VALIDATION_CATEGORY');
+      expect((err as DomainError).message).toMatch(/category/i);
+    }
+
+    try {
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Sem cartão',
+        amount: 10,
+        recurring: false,
+        type: 'card',
+        cardId: missing,
+      });
+      expect.fail('expected card validation');
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe('VALIDATION_CARD');
+      expect((err as DomainError).message).toMatch(/card/i);
+    }
+
+    try {
+      expenses.create({
+        date: '2026-07-01',
+        categoryId,
+        description: 'Sem conta',
+        amount: 10,
+        recurring: false,
+        paid: true,
+        type: 'simple',
+        accountId: missing,
+      });
+      expect.fail('expected account validation');
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe('VALIDATION_ACCOUNT');
+      expect((err as DomainError).message).toMatch(/account/i);
+    }
+  });
 });
 
 describe('ExpenseService markPaid', () => {
@@ -254,6 +329,27 @@ describe('ExpenseService markPaid', () => {
 
     expect(accounts.getById(accountId)!.balance).toBe(450);
     expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(1);
+  });
+
+  it('is a no-op: marking already-unpaid as unpaid does not reverse ledger', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Água',
+      amount: 70,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId,
+    });
+    const balanceBefore = accounts.getById(accountId)!.balance;
+    const ledgerBefore = accounts.getLedger(accountId);
+
+    const result = expenses.markPaid({ id: created.id, paid: false });
+    expect(result.paid).toBe(false);
+    expect(accounts.getById(accountId)!.balance).toBe(balanceBefore);
+    expect(accounts.getLedger(accountId)).toEqual(ledgerBefore);
+    expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(0);
   });
 
   it('pays simple without accountId setting paid without ledger', () => {
