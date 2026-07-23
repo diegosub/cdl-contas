@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type {
   ExpenseCreateInput,
   ExpenseListFilter,
+  ExpenseMarkPaidInput,
   ExpenseUpdateInput,
 } from '../../../shared/ipc/contracts';
 import type { Expense } from '../../../shared/models';
@@ -248,6 +249,57 @@ export class ExpenseService {
         this.cards.recalculateSpentAmount(existing.cardId);
       }
     });
+  }
+
+  markPaid(input: ExpenseMarkPaidInput): Expense {
+    const existing = this.getById(input.id);
+    if (!existing) {
+      throw new DomainError('EXPENSE_NOT_FOUND', `Expense not found: ${input.id}`);
+    }
+
+    if (existing.type === 'card') {
+      throw new DomainError(
+        'EXPENSE_CARD_MARK_PAID_FORBIDDEN',
+        'Não é permitido marcar despesa de cartão como paga item a item; o pagamento é feito na fatura.',
+      );
+    }
+
+    if (existing.paid === input.paid) {
+      return existing;
+    }
+
+    const now = new Date().toISOString();
+
+    this.db.transaction(() => {
+      if (input.paid) {
+        if (existing.accountId) {
+          this.accounts.applyExpensePayment({
+            accountId: existing.accountId,
+            expenseId: existing.id,
+            amount: existing.amount,
+            description: existing.description,
+            entryDate: existing.date,
+          });
+        }
+        this.db
+          .getDb()
+          .prepare(`UPDATE expenses SET paid = 1, updatedAt = ? WHERE id = ?`)
+          .run(now, existing.id);
+      } else {
+        if (existing.accountId) {
+          this.accounts.reverseExpensePayment({
+            accountId: existing.accountId,
+            expenseId: existing.id,
+          });
+        }
+        this.db
+          .getDb()
+          .prepare(`UPDATE expenses SET paid = 0, updatedAt = ? WHERE id = ?`)
+          .run(now, existing.id);
+      }
+    });
+
+    return this.getById(existing.id)!;
   }
 
   private validateAmount(amount: number): void {

@@ -6,6 +6,7 @@ import { DatabaseGateway } from '../db/database-gateway';
 import { AccountService } from './account.service';
 import { CardService } from './card.service';
 import { CategoryService } from './category.service';
+import { DomainError } from '../domain/errors';
 import { ExpenseService } from './expense.service';
 
 describe('ExpenseService CRUD', () => {
@@ -154,5 +155,142 @@ describe('ExpenseService CRUD', () => {
     expect(created.cardId).toBe(cardId);
     expect(created.accountId).toBeNull();
     expect(cards.getById(cardId)!.spentAmount).toBe(150);
+  });
+});
+
+describe('ExpenseService markPaid', () => {
+  let dbPath: string;
+  let gateway: DatabaseGateway;
+  let accounts: AccountService;
+  let cards: CardService;
+  let categories: CategoryService;
+  let expenses: ExpenseService;
+  let categoryId: string;
+  let accountId: string;
+  let cardId: string;
+
+  beforeEach(() => {
+    dbPath = path.join(os.tmpdir(), `syscong-exp-pay-${Date.now()}-${Math.random()}.sqlite`);
+    gateway = new DatabaseGateway();
+    gateway.open(dbPath);
+    gateway.migrate();
+    accounts = new AccountService(gateway);
+    cards = new CardService(gateway);
+    categories = new CategoryService(gateway);
+    expenses = new ExpenseService(gateway, accounts, cards);
+
+    categoryId = categories.create({ name: 'Moradia' }).id;
+    accountId = accounts.create({ name: 'Corrente', balance: 500 }).id;
+    cardId = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 2000,
+      dueDay: 10,
+      closingDay: 3,
+    }).id;
+  });
+
+  afterEach(() => {
+    gateway.close();
+    for (const suffix of ['', '-wal', '-shm']) {
+      const p = dbPath + suffix;
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+  });
+
+  it('pays simple expense debiting balance and writing ledger out', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Luz',
+      amount: 120,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId,
+    });
+
+    const paid = expenses.markPaid({ id: created.id, paid: true });
+    expect(paid.paid).toBe(true);
+    expect(accounts.getById(accountId)!.balance).toBe(380);
+    const outs = accounts.getLedger(accountId).filter((e) => e.expenseId === created.id);
+    expect(outs).toHaveLength(1);
+    expect(outs[0].direction).toBe('out');
+    expect(outs[0].amount).toBe(120);
+  });
+
+  it('unpays simple expense reversing ledger and restoring balance', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Luz',
+      amount: 120,
+      recurring: false,
+      paid: true,
+      type: 'simple',
+      accountId,
+    });
+    expect(accounts.getById(accountId)!.balance).toBe(380);
+
+    const unpaid = expenses.markPaid({ id: created.id, paid: false });
+    expect(unpaid.paid).toBe(false);
+    expect(accounts.getById(accountId)!.balance).toBe(500);
+    expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(0);
+  });
+
+  it('is idempotent: paying already-paid does not duplicate ledger', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Luz',
+      amount: 50,
+      recurring: false,
+      paid: true,
+      type: 'simple',
+      accountId,
+    });
+
+    expenses.markPaid({ id: created.id, paid: true });
+    expenses.markPaid({ id: created.id, paid: true });
+
+    expect(accounts.getById(accountId)!.balance).toBe(450);
+    expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(1);
+  });
+
+  it('pays simple without accountId setting paid without ledger', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Dinheiro',
+      amount: 30,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+    });
+
+    const paid = expenses.markPaid({ id: created.id, paid: true });
+    expect(paid.paid).toBe(true);
+    expect(accounts.getById(accountId)!.balance).toBe(500);
+    expect(accounts.getLedger(accountId).filter((e) => e.expenseId === created.id)).toHaveLength(0);
+  });
+
+  it('rejects markPaid on card with EXPENSE_CARD_MARK_PAID_FORBIDDEN', () => {
+    const created = expenses.create({
+      date: '2026-07-10',
+      categoryId,
+      description: 'Compra',
+      amount: 40,
+      recurring: false,
+      type: 'card',
+      cardId,
+    });
+
+    try {
+      expenses.markPaid({ id: created.id, paid: true });
+      expect.fail('expected markPaid to throw');
+    } catch (err) {
+      expect(err).toBeInstanceOf(DomainError);
+      expect((err as DomainError).code).toBe('EXPENSE_CARD_MARK_PAID_FORBIDDEN');
+      expect((err as DomainError).message).toMatch(/cartão|fatura/i);
+    }
   });
 });
