@@ -166,7 +166,7 @@ Arquitetura resumida: UI Angular → IPC tipado → serviços no main → SQLite
 | Entrega | Status |
 | ------- | ------ |
 | TASK-01 — Input (login, CRUDs, despesas, recorrência, pagar simples) | Implementada (validação PASS no specs) |
-| TASK-02 — Detalhe do mês, pagar fatura, dashboards, instalador macOS | Em andamento (UI + `dist:mac`) |
+| TASK-02 — Detalhe do mês, pagar fatura, dashboards, instalador macOS | Implementada (validação PASS no specs) |
 
 ---
 
