@@ -1,36 +1,33 @@
 import { ipcMain } from 'electron';
 import { IpcChannels } from '../../../shared/ipc/contracts';
 import { fail } from '../../../shared/ipc/result';
+import type { AccountService } from '../services/account.service';
 import type { AuthService } from '../services/auth.service';
+import type { CardService } from '../services/card.service';
+import type { CategoryService } from '../services/category.service';
+import { registerAccountsIpc } from './accounts';
 import { registerAuthIpc } from './auth';
+import { registerCardsIpc } from './cards';
+import { registerCategoriesIpc } from './categories';
 
 const PUBLIC_CHANNELS = new Set<string>([IpcChannels.auth.login]);
 
 export type IpcDeps = {
   auth: AuthService;
+  categories: CategoryService;
+  accounts: AccountService;
+  cards: CardService;
 };
 
 /** Reject mutating/authenticated IPC when session is missing (except auth.login). */
 export function registerIpcHandlers(deps: IpcDeps): void {
   registerAuthIpc(deps.auth);
+  registerCategoriesIpc(deps.auth, deps.categories);
+  registerAccountsIpc(deps.auth, deps.accounts);
+  registerCardsIpc(deps.auth, deps.cards);
 
-  // Session gate: wrap future domain handlers via requireAuth helper.
-  // Placeholder stubs reject with AUTH_REQUIRED when unauthenticated;
-  // authenticated calls return NOT_IMPLEMENTED until later tasks.
+  // Expenses remain stubs until Phase 3.
   const gated = [
-    IpcChannels.categories.list,
-    IpcChannels.categories.create,
-    IpcChannels.categories.update,
-    IpcChannels.categories.delete,
-    IpcChannels.accounts.list,
-    IpcChannels.accounts.create,
-    IpcChannels.accounts.update,
-    IpcChannels.accounts.delete,
-    IpcChannels.accounts.getLedger,
-    IpcChannels.cards.list,
-    IpcChannels.cards.create,
-    IpcChannels.cards.update,
-    IpcChannels.cards.delete,
     IpcChannels.expenses.list,
     IpcChannels.expenses.create,
     IpcChannels.expenses.update,

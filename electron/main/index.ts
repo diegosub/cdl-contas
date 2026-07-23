@@ -2,12 +2,18 @@ import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import { DatabaseGateway } from './db/database-gateway';
 import { registerIpcHandlers } from './ipc/register';
+import { AccountService } from './services/account.service';
 import { AuthService } from './services/auth.service';
+import { CardService } from './services/card.service';
+import { CategoryService } from './services/category.service';
 import { SessionStore } from './session/session-store';
 
 const gateway = new DatabaseGateway();
 const session = new SessionStore();
 const auth = new AuthService(gateway, session);
+const categories = new CategoryService(gateway);
+const accounts = new AccountService(gateway);
+const cards = new CardService(gateway);
 
 /** Override via SYSCONG_DB_PATH for tests / local tooling. */
 export function resolveDbPath(): string {
@@ -41,7 +47,7 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   bootDatabase();
-  registerIpcHandlers({ auth });
+  registerIpcHandlers({ auth, categories, accounts, cards });
   createWindow();
 
   app.on('activate', () => {
