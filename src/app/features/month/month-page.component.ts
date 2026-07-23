@@ -1,6 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { MonthSummary } from '../../../../shared/models';
 import { ExpensesApi } from '../../core/api/expenses.api';
 import { MonthSummaryApi } from '../../core/api/month-summary.api';
@@ -293,9 +293,14 @@ export class MonthPageComponent implements OnInit {
     private readonly settingsApi: SettingsApi,
     private readonly expensesApi: ExpensesApi,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {}
 
   ngOnInit(): void {
+    const fromQuery = this.route.snapshot.queryParamMap.get('yearMonth');
+    if (fromQuery && /^\d{4}-\d{2}$/.test(fromQuery)) {
+      this.yearMonth.set(fromQuery);
+    }
     void this.refresh();
   }
 
