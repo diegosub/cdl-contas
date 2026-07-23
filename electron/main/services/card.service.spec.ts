@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { v4 as uuidv4 } from 'uuid';
+import { DomainError } from '../domain/errors';
 import { DatabaseGateway } from '../db/database-gateway';
 import { CardService } from './card.service';
 import { CategoryService } from './category.service';
@@ -63,6 +64,50 @@ describe('CardService', () => {
     expect(created.deletedAt).toBeNull();
   });
 
+  it('updates card name, limit and cycle days', () => {
+    const created = cards.create({
+      name: 'Old',
+      invoiceLimit: 1000,
+      dueDay: 5,
+      closingDay: 1,
+    });
+    const updated = cards.update(created.id, {
+      name: 'New',
+      invoiceLimit: 2500,
+      dueDay: 20,
+      closingDay: 15,
+    });
+    expect(updated.name).toBe('New');
+    expect(updated.invoiceLimit).toBe(2500);
+    expect(updated.dueDay).toBe(20);
+    expect(updated.closingDay).toBe(15);
+    expect(cards.getById(created.id)).toEqual(updated);
+  });
+
+  it('rejects dueDay and closingDay outside 1–31 on create and update', () => {
+    expect(() =>
+      cards.create({ name: 'Bad', invoiceLimit: 100, dueDay: 0, closingDay: 10 }),
+    ).toThrow(DomainError);
+    expect(() =>
+      cards.create({ name: 'Bad', invoiceLimit: 100, dueDay: 32, closingDay: 10 }),
+    ).toThrow(/dueDay/i);
+    expect(() =>
+      cards.create({ name: 'Bad', invoiceLimit: 100, dueDay: 10, closingDay: 0 }),
+    ).toThrow(/closingDay/i);
+    expect(() =>
+      cards.create({ name: 'Bad', invoiceLimit: 100, dueDay: 10, closingDay: 32 }),
+    ).toThrow(DomainError);
+
+    const created = cards.create({
+      name: 'Ok',
+      invoiceLimit: 100,
+      dueDay: 10,
+      closingDay: 5,
+    });
+    expect(() => cards.update(created.id, { dueDay: 0 })).toThrow(/dueDay/i);
+    expect(() => cards.update(created.id, { closingDay: 31.5 })).toThrow(/closingDay/i);
+  });
+
   it('list omits soft-deleted cards', () => {
     const a = cards.create({ name: 'A', invoiceLimit: 1, dueDay: 5, closingDay: 1 });
     const b = cards.create({ name: 'B', invoiceLimit: 2, dueDay: 5, closingDay: 1 });
@@ -76,6 +121,7 @@ describe('CardService', () => {
     expect(cards.list()).toHaveLength(0);
     const resolved = cards.getById(created.id, { includeDeleted: true });
     expect(resolved!.deletedAt).not.toBeNull();
+    expect(resolved!.name).toBe('Temp');
   });
 
   it('recalculateSpentAmount sums card expenses in the current open cycle', () => {

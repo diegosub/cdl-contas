@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import type { CardCreateInput, CardUpdateInput } from '../../../shared/ipc/contracts';
 import type { Card } from '../../../shared/models';
+import { DomainError } from '../domain/errors';
 import { currentOpenCycle } from '../domain/invoice-cycle';
 import type { DatabaseGateway } from '../db/database-gateway';
 
@@ -32,6 +33,15 @@ function mapRow(row: CardRow): Card {
 
 function toDateString(d: Date): string {
   return d.toISOString().slice(0, 10);
+}
+
+function assertDayInRange(field: 'dueDay' | 'closingDay', value: number): void {
+  if (!Number.isInteger(value) || value < 1 || value > 31) {
+    throw new DomainError(
+      'VALIDATION_CARD_DAY',
+      `${field} must be an integer between 1 and 31`,
+    );
+  }
 }
 
 export class CardService {
@@ -71,6 +81,8 @@ export class CardService {
   }
 
   create(input: CardCreateInput): Card {
+    assertDayInRange('dueDay', input.dueDay);
+    assertDayInRange('closingDay', input.closingDay);
     const now = new Date().toISOString();
     const id = uuidv4();
     this.db
@@ -89,6 +101,10 @@ export class CardService {
     if (!existing) {
       throw new Error(`Card not found: ${id}`);
     }
+    const dueDay = input.dueDay ?? existing.dueDay;
+    const closingDay = input.closingDay ?? existing.closingDay;
+    assertDayInRange('dueDay', dueDay);
+    assertDayInRange('closingDay', closingDay);
     const now = new Date().toISOString();
     this.db
       .getDb()
@@ -99,8 +115,8 @@ export class CardService {
       .run(
         input.name ?? existing.name,
         input.invoiceLimit ?? existing.invoiceLimit,
-        input.dueDay ?? existing.dueDay,
-        input.closingDay ?? existing.closingDay,
+        dueDay,
+        closingDay,
         now,
         id,
       );
