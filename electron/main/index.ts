@@ -1,4 +1,62 @@
-/**
- * Electron main process entry (stub — wired in later tasks).
- */
-console.log('syscong electron main stub');
+import { app, BrowserWindow } from 'electron';
+import path from 'node:path';
+import { DatabaseGateway } from './db/database-gateway';
+import { registerIpcHandlers } from './ipc/register';
+import { AuthService } from './services/auth.service';
+import { SessionStore } from './session/session-store';
+
+const gateway = new DatabaseGateway();
+const session = new SessionStore();
+const auth = new AuthService(gateway, session);
+
+/** Override via SYSCONG_DB_PATH for tests / local tooling. */
+export function resolveDbPath(): string {
+  if (process.env['SYSCONG_DB_PATH']) {
+    return process.env['SYSCONG_DB_PATH'];
+  }
+  return path.join(app.getPath('userData'), 'syscong.sqlite');
+}
+
+export function bootDatabase(dbPath = resolveDbPath()): DatabaseGateway {
+  gateway.open(dbPath);
+  gateway.migrate();
+  return gateway;
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 720,
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  const indexHtml = path.join(__dirname, '../../../dist/syscong/browser/index.html');
+  void win.loadFile(indexHtml);
+}
+
+app.whenReady().then(() => {
+  bootDatabase();
+  registerIpcHandlers({ auth });
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('will-quit', () => {
+  gateway.close();
+});
