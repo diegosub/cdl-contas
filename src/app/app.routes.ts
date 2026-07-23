@@ -4,7 +4,7 @@ import { LoginPageComponent } from './features/auth/login-page.component';
 import { AccountsPageComponent } from './features/accounts/accounts-page.component';
 import { CardsPageComponent } from './features/cards/cards-page.component';
 import { CategoriesPageComponent } from './features/categories/categories-page.component';
-import { PlaceholderPageComponent } from './features/placeholder/placeholder-page.component';
+import { ExpensesPageComponent } from './features/expenses/expenses-page.component';
 import { ShellLayoutComponent } from './layout/shell-layout.component';
 
 export const routes: Routes = [
@@ -29,8 +29,7 @@ export const routes: Routes = [
       },
       {
         path: 'expenses',
-        component: PlaceholderPageComponent,
-        data: { title: 'Despesas' },
+        component: ExpensesPageComponent,
       },
     ],
   },
