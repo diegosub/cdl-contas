@@ -250,12 +250,38 @@ describe('CardService', () => {
       });
       const ledgerBefore = accounts.getLedger(account.id);
 
-      expect(() =>
-        cards.payInvoice({ cardId: card.id, yearMonth: YEAR_MONTH, accountId: account.id }),
-      ).toThrow(/insufficient|INVOICE_INSUFFICIENT_BALANCE/i);
+      try {
+        cards.payInvoice({ cardId: card.id, yearMonth: YEAR_MONTH, accountId: account.id });
+        expect.unreachable('expected payInvoice to throw');
+      } catch (err) {
+        expect(err).toBeInstanceOf(DomainError);
+        expect((err as DomainError).code).toBe('INVOICE_INSUFFICIENT_BALANCE');
+      }
 
       expect(accounts.getById(account.id)!.balance).toBe(50);
       expect(accounts.getLedger(account.id)).toEqual(ledgerBefore);
+      expect(cards.getStatement({ cardId: card.id, yearMonth: YEAR_MONTH }).invoicePaid).toBe(
+        false,
+      );
+    });
+
+    it('payInvoice rejects soft-deleted account', () => {
+      const { category, card } = seedCardAndCategory();
+      const account = accounts.create({ name: 'Apagada', balance: 500 });
+      insertCardExpense({
+        cardId: card.id,
+        categoryId: category.id,
+        amount: 40,
+        date: '2026-06-20',
+      });
+      accounts.delete(account.id);
+
+      expect(() =>
+        cards.payInvoice({ cardId: card.id, yearMonth: YEAR_MONTH, accountId: account.id }),
+      ).toThrow(DomainError);
+      expect(() =>
+        cards.payInvoice({ cardId: card.id, yearMonth: YEAR_MONTH, accountId: account.id }),
+      ).toThrow(/not found|deleted|ACCOUNT_NOT_FOUND/i);
       expect(cards.getStatement({ cardId: card.id, yearMonth: YEAR_MONTH }).invoicePaid).toBe(
         false,
       );

@@ -153,6 +153,55 @@ describe('DashboardService', () => {
     expect(ranking.every((r) => r.total > 0)).toBe(true);
   });
 
+  it('categoriesByMonth includes card expenses with same attribution as month detail', () => {
+    const catSimple = categories.create({ name: 'Casa' });
+    const catCard = categories.create({ name: 'Cartão' });
+    const account = accounts.create({ name: 'Corrente', balance: 500 });
+    const card = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 3000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+
+    expenses.create({
+      date: '2026-07-05',
+      categoryId: catSimple.id,
+      description: 'Simples',
+      amount: 40,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+      accountId: account.id,
+    });
+    // Jun 15 → July invoice window (closingDay 10)
+    expenses.create({
+      date: '2026-06-15',
+      categoryId: catCard.id,
+      description: 'Card',
+      amount: 60,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+    // Outside July invoice window — must not appear
+    expenses.create({
+      date: '2026-07-20',
+      categoryId: catCard.id,
+      description: 'Card próximo ciclo',
+      amount: 99,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+
+    const ranking = dashboard.categoriesByMonth('2026-07');
+    expect(ranking.map((r) => r.name)).toEqual(['Cartão', 'Casa']);
+    expect(ranking.map((r) => r.total)).toEqual([60, 40]);
+  });
+
   it('categoriesByMonth resolves soft-deleted category names', () => {
     const cat = categories.create({ name: 'Excluída' });
     const account = accounts.create({ name: 'Corrente', balance: 500 });
