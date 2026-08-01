@@ -139,6 +139,11 @@ const migrations: Migration[] = [
   },
 ];
 
+export const CURRENT_SCHEMA_VERSION = migrations.reduce(
+  (max, m) => Math.max(max, m.version),
+  0,
+);
+
 export function applyMigrations(db: Database.Database): void {
   const row = db.pragma('user_version', { simple: true }) as number;
   let current = typeof row === 'number' ? row : 0;
