@@ -1,8 +1,10 @@
+import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseGateway } from '../db/database-gateway';
+import { CURRENT_SCHEMA_VERSION } from '../db/migrations/index';
 import { DomainError } from '../domain/errors';
 import { BackupConfigStore } from './backup-config-store';
 import { BackupService } from './backup.service';
@@ -105,5 +107,71 @@ describe('BackupService', () => {
     expect(second.fileName).toBe(first.fileName);
     expect(second.filePath).toBe(first.filePath);
     expect(fs.existsSync(first.filePath)).toBe(true);
+  });
+
+  describe('validateRestoreFile', () => {
+    function createMigratedDb(fileName: string): string {
+      const p = path.join(tmpDir, fileName);
+      const gw = new DatabaseGateway();
+      gw.open(p);
+      gw.migrate();
+      gw.close();
+      return p;
+    }
+
+    it('throws DomainError RESTORE_SAME_FILE when filePath resolves to the current dbPath', () => {
+      expect(() => service.validateRestoreFile(dbPath)).toThrow(DomainError);
+      expect(() => service.validateRestoreFile(dbPath)).toThrow(
+        expect.objectContaining({ code: 'RESTORE_SAME_FILE' }),
+      );
+      // current db remains open and usable after the rejection
+      expect(() => gateway.getDb().prepare('SELECT 1').get()).not.toThrow();
+    });
+
+    it('throws DomainError RESTORE_INVALID_FILE for a nonexistent file', () => {
+      const missing = path.join(tmpDir, 'nope.sqlite');
+      expect(() => service.validateRestoreFile(missing)).toThrow(
+        expect.objectContaining({ code: 'RESTORE_INVALID_FILE' }),
+      );
+    });
+
+    it('throws DomainError RESTORE_INVALID_FILE for a .txt file renamed to .sqlite', () => {
+      const fakeSqlite = path.join(tmpDir, 'fake.sqlite');
+      fs.writeFileSync(fakeSqlite, 'just a plain text file, not a real database');
+
+      expect(() => service.validateRestoreFile(fakeSqlite)).toThrow(
+        expect.objectContaining({ code: 'RESTORE_INVALID_FILE' }),
+      );
+      expect(() => gateway.getDb().prepare('SELECT 1').get()).not.toThrow();
+    });
+
+    it('throws DomainError RESTORE_INVALID_FILE for a valid SQLite file missing the core tables', () => {
+      const emptySqlite = path.join(tmpDir, 'empty.sqlite');
+      new Database(emptySqlite).close();
+
+      expect(() => service.validateRestoreFile(emptySqlite)).toThrow(
+        expect.objectContaining({ code: 'RESTORE_INVALID_FILE' }),
+      );
+    });
+
+    it('throws DomainError RESTORE_SCHEMA_TOO_NEW when the file user_version exceeds CURRENT_SCHEMA_VERSION', () => {
+      const tooNew = createMigratedDb('too-new.sqlite');
+      const raw = new Database(tooNew);
+      raw.pragma('user_version = 999');
+      raw.close();
+
+      expect(() => service.validateRestoreFile(tooNew)).toThrow(
+        expect.objectContaining({ code: 'RESTORE_SCHEMA_TOO_NEW' }),
+      );
+      expect(() => gateway.getDb().prepare('SELECT 1').get()).not.toThrow();
+    });
+
+    it('returns { userVersion } without throwing for a valid and compatible Syscong backup', () => {
+      const validBackup = createMigratedDb('valid-backup.sqlite');
+
+      const result = service.validateRestoreFile(validBackup);
+
+      expect(result).toEqual({ userVersion: CURRENT_SCHEMA_VERSION });
+    });
   });
 });
