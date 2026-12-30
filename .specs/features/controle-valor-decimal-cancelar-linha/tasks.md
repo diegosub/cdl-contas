@@ -17,7 +17,7 @@
 - [x] **S5** Cancelar a linha no clique fora, sem gravar e sem apagar o que já existe - CTRL-11, CTRL-12, CTRL-19, CTRL-20
   Where: `shared/quick-card-expense.ts`, `src/app/features/month/month-page.component.ts`, `electron/main/domain/quick-card-expense.spec.ts`
   Gate also runs: `npx vitest run electron/main/domain/quick-card-expense.spec.ts`
-- [ ] **S6** Deixar cartão, mês, CSV, pagar e estornar seguirem depois do cancelamento - CTRL-13, CTRL-14, CTRL-15, CTRL-16
+- [x] **S6** Deixar cartão, mês, CSV, pagar e estornar seguirem depois do cancelamento - CTRL-13, CTRL-14, CTRL-15, CTRL-16
 - [ ] **S7** Abrir despesa simples e edição, e preservar Concluir e o interior da linha - CTRL-17, CTRL-18, CTRL-21, CTRL-22
 - [ ] **S8** Ignorar o clique fora enquanto a gravação da linha está em curso - CTRL-23
 

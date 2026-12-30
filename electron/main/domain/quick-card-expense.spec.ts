@@ -15,7 +15,6 @@ import {
   buildCreateInput,
   classifyDraft,
   conclude,
-  contextChange,
   missingMessage,
   openLine,
   outsideClick,
@@ -57,7 +56,6 @@ describe('quick card expense', () => {
       message: null,
       focus: null,
     });
-    expect(contextChange(closed).allowed).toBe(true);
   });
 
   it('CTRL-20 closes only the draft and leaves recorded expense state untouched', () => {
@@ -311,27 +309,95 @@ describe('quick card expense', () => {
     expect(state).toMatchObject({ open: true, draft: { description: 'Almoço' } });
   });
 
-  it('QEXP-18 blocks changing cards while the line is open', () => {
-    expect(contextChange(openLine())).toEqual({
-      allowed: false,
-      message: 'Conclua o cadastro da linha antes de trocar de cartão ou de mês',
-    });
-  });
-
-  it('QEXP-19 blocks changing months while the line is open', () => {
+  it('CTRL-13 cancels the open line so selecting another card can proceed', () => {
     const state = {
       ...openLine(),
       draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12' },
     };
-    expect(contextChange(state)).toEqual({
-      allowed: false,
-      message: 'Conclua o cadastro da linha antes de trocar de cartão ou de mês',
-    });
-    expect(state.draft).toEqual({ categoryId: 'cat-1', description: 'Almoço', amount: '12' });
+
+    expect(outsideClick(state, false)).toEqual(afterConcludeSave());
   });
 
-  it('QEXP-20 blocks opening CSV while the line is open', () => {
-    expect(contextChange(openLine()).allowed).toBe(false);
+  it('CTRL-14 cancels the open line so changing the month can proceed', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12' },
+    };
+
+    expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+  });
+
+  it('CTRL-15 cancels the open line so CSV import can proceed', () => {
+    expect(outsideClick(openLine(), false)).toEqual(afterConcludeSave());
+  });
+
+  it('CTRL-16 cancels the open line and permits paying and reversing an invoice', () => {
+    const services = createServices();
+    try {
+      const category = services.categories.create({ name: 'Mercado' });
+      const card = services.cards.create({
+        name: 'Nubank',
+        invoiceLimit: 5000,
+        dueDay: 15,
+        closingDay: 10,
+      });
+      const yearMonth = '2026-07';
+      services.expenses.create({
+        type: 'card',
+        cardId: card.id,
+        yearMonth,
+        categoryId: category.id,
+        description: 'Compra existente',
+        amount: 25,
+        recurring: false,
+        paid: false,
+        rowColor: null,
+      });
+      const state = {
+        ...openLine(),
+        draft: { categoryId: category.id, description: 'Rascunho', amount: '12.50' },
+      };
+
+      expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+      expect(services.cards.payInvoice({ cardId: card.id, yearMonth })).toMatchObject({
+        paid: true,
+        total: 25,
+      });
+      expect(services.cards.unpayInvoice({ cardId: card.id, yearMonth })).toMatchObject({
+        paid: false,
+        total: 25,
+      });
+    } finally {
+      services.close();
+    }
+  });
+
+  it('QEXP-06 shows the new expense on the selected card statement after Enter create', () => {
+    const services = createServices();
+    try {
+      const category = services.categories.create({ name: 'Mercado' });
+      const card = services.cards.create({
+        name: 'Nubank',
+        invoiceLimit: 5000,
+        dueDay: 15,
+        closingDay: 10,
+      });
+      const yearMonth = '2026-07';
+      const created = services.expenses.create(
+        buildCreateInput(
+          { categoryId: category.id, description: 'Compra na fatura', amount: '19.90' },
+          card.id,
+          yearMonth,
+        ),
+      );
+      const statement = services.cards.getStatement({ cardId: card.id, yearMonth });
+
+      expect(created).toMatchObject({ type: 'card', cardId: card.id, description: 'Compra na fatura' });
+      expect(statement.cardId).toBe(card.id);
+      expect(statement.expenses.map((expense) => expense.description)).toContain('Compra na fatura');
+    } finally {
+      services.close();
+    }
   });
 
   it('QEXP-07 updates the invoice total and month indicators after Enter creates a card expense', () => {

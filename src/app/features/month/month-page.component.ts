@@ -15,7 +15,6 @@ import {
   beginSave,
   buildCreateInput,
   conclude,
-  contextChange,
   missingMessage,
   openLine,
   outsideClick,
@@ -1030,21 +1029,18 @@ export class MonthPageComponent implements OnInit, OnDestroy {
   }
 
   prevMonth(): void {
-    if (!this.allowQuickLineContextChange()) return;
     this.yearMonth.set(shiftYearMonth(this.yearMonth(), -1));
     this.selectedCardId.set(null);
     void this.refresh();
   }
 
   nextMonth(): void {
-    if (!this.allowQuickLineContextChange()) return;
     this.yearMonth.set(shiftYearMonth(this.yearMonth(), 1));
     this.selectedCardId.set(null);
     void this.refresh();
   }
 
   selectCard(cardId: string): void {
-    if (!this.allowQuickLineContextChange()) return;
     this.selectedCardId.set(cardId);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -1131,7 +1127,6 @@ export class MonthPageComponent implements OnInit, OnDestroy {
 
   async payCard(cardId: string, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!this.allowQuickLineContextChange()) return;
     this.error.set(null);
     this.selectedCardId.set(cardId);
     const result = await this.cardsApi.payInvoice({
@@ -1147,7 +1142,6 @@ export class MonthPageComponent implements OnInit, OnDestroy {
 
   async unpayCard(cardId: string, event: Event): Promise<void> {
     event.stopPropagation();
-    if (!this.allowQuickLineContextChange()) return;
     this.error.set(null);
     this.selectedCardId.set(cardId);
     const result = await this.cardsApi.unpayInvoice({
@@ -1258,22 +1252,11 @@ export class MonthPageComponent implements OnInit, OnDestroy {
   }
 
   openImportModal(): void {
-    if (!this.allowQuickLineContextChange()) return;
     if (!this.selectedCardId()) {
       this.error.set('Selecione um cartão');
       return;
     }
     this.importModalOpen.set(true);
-  }
-
-  private allowQuickLineContextChange(): boolean {
-    const state = this.quickLine();
-    const result = contextChange(state);
-    if (!result.allowed) {
-      this.quickLine.set({ ...state, message: result.message });
-      return false;
-    }
-    return true;
   }
 
   closeImportModal(): void {

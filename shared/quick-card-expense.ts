@@ -110,14 +110,3 @@ export function outsideClick(
   if (!state.open || inside || state.saving) return 'ignored';
   return afterConcludeSave();
 }
-
-export function contextChange(state: QuickLineState): {
-  allowed: boolean;
-  message: string | null;
-} {
-  if (!state.open) return { allowed: true, message: null };
-  return {
-    allowed: false,
-    message: 'Conclua o cadastro da linha antes de trocar de cartão ou de mês',
-  };
-}
