@@ -6,6 +6,7 @@ import {
   buildCreateInput,
   classifyDraft,
   conclude,
+  contextChange,
   missingMessage,
   openLine,
   saveFailed,
@@ -141,5 +142,39 @@ describe('quick card expense', () => {
       message: null,
       focus: null,
     });
+  });
+
+  it('QEXP-17 keeps a partial draft open and reports its first missing field', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: '', description: 'Almoço', amount: '12' },
+    };
+
+    expect(conclude(state)).toBe('blocked');
+    expect(missingMessage(state.draft)).toBe('Informe a categoria');
+    expect(state).toMatchObject({ open: true, draft: { description: 'Almoço' } });
+  });
+
+  it('QEXP-18 blocks changing cards while the line is open', () => {
+    expect(contextChange(openLine())).toEqual({
+      allowed: false,
+      message: 'Conclua o cadastro da linha antes de trocar de cartão ou de mês',
+    });
+  });
+
+  it('QEXP-19 blocks changing months while the line is open', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12' },
+    };
+    expect(contextChange(state)).toEqual({
+      allowed: false,
+      message: 'Conclua o cadastro da linha antes de trocar de cartão ou de mês',
+    });
+    expect(state.draft).toEqual({ categoryId: 'cat-1', description: 'Almoço', amount: '12' });
+  });
+
+  it('QEXP-20 blocks opening CSV while the line is open', () => {
+    expect(contextChange(openLine()).allowed).toBe(false);
   });
 });
