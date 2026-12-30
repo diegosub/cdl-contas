@@ -176,6 +176,30 @@ describe('CardService', () => {
     expect(cards.getById(card.id)!.spentAmount).toBe(125);
   });
 
+  it('list recalculates spentAmount for the current open cycle', () => {
+    const category = categories.create({ name: 'Casa' });
+    const card = cards.create({
+      name: 'Ciclo',
+      invoiceLimit: 3000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+    const today = new Date().toISOString().slice(0, 10);
+    insertCardExpense({
+      cardId: card.id,
+      categoryId: category.id,
+      amount: 80,
+      date: today,
+    });
+    gateway
+      .getDb()
+      .prepare(`UPDATE cards SET spentAmount = 0 WHERE id = ?`)
+      .run(card.id);
+
+    const listed = cards.list().find((c) => c.id === card.id);
+    expect(listed!.spentAmount).toBe(80);
+  });
+
   describe('statement / payInvoice / unpayInvoice', () => {
     /** closingDay=10, dueDay=15 → Jul cycle purchases Jun 11–Jul 10, due 2026-07-15 */
     const YEAR_MONTH = '2026-07';

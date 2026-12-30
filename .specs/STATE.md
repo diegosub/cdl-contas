@@ -42,6 +42,18 @@
 - **Date**: 2026-07-23
 - **Status**: active
 
+## Testing
+
+> From `AGENTS.md`, `package.json`, `vitest.config.ts`, `electron/main/**/*.spec.ts`. Unit tests stay on Vitest (`npm test`). User on 2026-12-30: "vamos mudar o AGENTS.md para continuar fazendo os testes unitários, com o vitest, como já estava sendo feito."
+
+| Code layer | Test type | Depth | Location | Command |
+| --- | --- | --- | --- | --- |
+| Domain / services (`electron/main/domain`, `electron/main/services`, `electron/main/backup`) | unit | 1:1 to spec criteria that the layer can observe; every listed edge case | `electron/main/**/*.spec.ts` | `npm test` |
+| Shared rules imported by the renderer (`shared/*.ts`) | unit | 1:1 to the criteria the module owns | `electron/main/domain/*.spec.ts` importing `shared/` | `npx vitest run --reporter=verbose electron/main/domain/<file>.spec.ts` |
+| IPC / preload | none | build gate only | — | `npm run build` |
+| Angular UI / facades / guards | none | build gate; screen walk after the last slice | `src/app/**/*.ts` | `npm run build` |
+| Schema / Electron bootstrap | none | build gate; exercised by service specs via temp DB | `electron/main/db` | `npm run build` |
+
 ## Handoff
 
 - **Feature**: informe-comprovante-unimed (`.specs/features/informe-comprovante-unimed/`)

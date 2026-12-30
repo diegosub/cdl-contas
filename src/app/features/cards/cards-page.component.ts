@@ -8,7 +8,7 @@ import { CardFormModalComponent } from './card-form-modal.component';
   standalone: true,
   imports: [CardFormModalComponent],
   template: `
-    <section class="page">
+    <section class="page cards-page">
       <header class="page-head">
         <h2>Cartões</h2>
         <button type="button" class="primary" (click)="openCreate()">Novo Cartão</button>
@@ -50,6 +50,15 @@ import { CardFormModalComponent } from './card-form-modal.component';
     }
   `,
   styles: `
+    :host {
+      display: block;
+      width: 100%;
+    }
+    .cards-page {
+      max-width: none;
+      width: 100%;
+      animation: none;
+    }
     .page-head {
       display: flex;
       align-items: center;

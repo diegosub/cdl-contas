@@ -1,0 +1,20 @@
+# Cadastro rápido de despesa de cartão Plan Review
+
+**Reviewer**: independent sub-agent (author != reviewer)
+
+## What this builds
+
+On the Controle screen, card expenses are entered on a line in the selected card's invoice, using only category, description, and amount. Enter with those fields valid saves a `type=card` expense for that card and opens another empty line; Concluir closes the line, saving first when the line is complete. The card-expense create modal goes away; simple-expense create and card-expense edit stay as they are. While the line is open, changing card, changing month, or opening CSV import is refused.
+
+## How the system works today, per these files
+
+Controle (`/month`) creates a card expense by opening a modal from `+ Despesa` on the selected card's invoice; `+ Despesa simples` opens the same modal in simple mode. Save goes through the existing `expenses.create` IPC; `ExpenseService.resolveCreateDate` turns the screen `yearMonth` into the card-cycle date, and card creates are stored with `paid=false`. After a successful save the page reloads the invoice and month indicators. Category pickers use `categories.list`, which already omits soft-deleted rows. Previous/next month clears the selected card, and a paid invoice can still receive a new card expense whose total then changes.
+
+## Findings
+
+| ID | Severity | Where | Finding | Evidence | Smallest fix | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Blocker | design.md, Must never | N3 ends the duplicate lock when `expenses.create` returns, but a successful Enter keeps the completed draft until after `refresh()`. `refresh()` awaits IPC, so a second Enter or Concluir in that window can create the same expense again. Success transitions also never clear `saving`, so the next empty line can ignore Enter. | design.md:159; design.md:172; design.md:81-83; src/app/features/month/month-page.component.ts:951-953 | Keep `saving` true from `beginSave` until the draft is replaced or the line is closed; on create success, replace or close the draft and set `saving` false before awaiting `refresh()`. | fixed - design.md Error Handling, Must never N3, sequence and afterEnterSave/afterConcludeSave: saving stays true until the draft is replaced or the line closes, and that happens before refresh() |
+| R2 | Blocker | design.md, MonthPageComponent | N1 and QEXP-18 rely on `contextChange` in `selectCard`, but `payCard` and `unpayCard` also set `selectedCardId` and reload that card's invoice. With the line open, paying or unpaying another card moves the draft onto a different invoice; the next save uses the newly selected `cardId`. | design.md:99; design.md:169; src/app/features/month/month-page.component.ts:1026-1029; src/app/features/month/month-page.component.ts:1041-1044; src/app/features/month/month-page.component.ts:147-152 | While the line is open, `payCard` and `unpayCard` must refuse through `contextChange` and leave the selected card and draft unchanged, same as `selectCard`. | fixed - design.md MonthPageComponent and Must never N1: payCard and unpayCard consult contextChange while the line is open |
+| R3 | Major | design.md, Data Models | `QuickLineState` is specified twice with different shapes: flat fields on the component, nested `draft` in Data Models. The implementer has to choose the schema. | design.md:90; design.md:122-136 | Use one `QuickLineState` shape in both Components and Data Models. | fixed - design.md Components now points at the single QuickLineState in Data Models |
+| R4 | Major | design.md, Data Models | QEXP-11 requires keeping a non-numeric amount in the draft, and N2 says the module rejects a non-numeric value. QuickLineDraft.amount is number or null, which cannot hold the typed non-numeric value the line must keep. | spec.md:13; spec.md:108; design.md:125-127; design.md:170 | Store amount as the raw field value (string, including empty and non-numeric text) and classify that value in missingMessage / classifyDraft. | fixed - design.md Data Models: draft.amount is string; N2 classifies that text |

@@ -152,7 +152,10 @@ export class CardService {
          FROM cards WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE`,
       )
       .all() as CardRow[];
-    return rows.map(mapRow);
+    return rows.map((row) => {
+      this.recalculateSpentAmount(row.id);
+      return this.getById(row.id)!;
+    });
   }
 
   getById(id: string, opts?: { includeDeleted?: boolean }): Card | null {

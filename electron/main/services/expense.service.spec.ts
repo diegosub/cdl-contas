@@ -129,8 +129,9 @@ describe('ExpenseService CRUD', () => {
   });
 
   it('creates card expense requiring cardId and recalculates spentAmount', () => {
+    const today = new Date().toISOString().slice(0, 10);
     const created = expenses.create({
-      date: '2026-07-20',
+      date: today,
       categoryId,
       description: 'Mercado',
       amount: 150,
@@ -143,6 +144,20 @@ describe('ExpenseService CRUD', () => {
     expect(created.cardId).toBe(cardId);
     expect(created.paid).toBe(false);
     expect(cards.getById(cardId)!.spentAmount).toBe(150);
+  });
+
+  it('does not add a card expense outside the current open cycle to spentAmount', () => {
+    expenses.create({
+      date: '2020-01-15',
+      categoryId,
+      description: 'Antiga',
+      amount: 150,
+      recurring: false,
+      type: 'card',
+      cardId,
+    });
+
+    expect(cards.getById(cardId)!.spentAmount).toBe(0);
   });
 
   it('creates card expense from yearMonth without date using purchase window end', () => {

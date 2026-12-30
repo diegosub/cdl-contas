@@ -29,7 +29,7 @@ type CategoryModalState = {
   standalone: true,
   imports: [SvgBarChartComponent],
   template: `
-    <section class="page">
+    <section class="page dashboards-page">
       <h2>Dashboards</h2>
 
       @if (error()) {
@@ -99,6 +99,15 @@ type CategoryModalState = {
     }
   `,
   styles: `
+    :host {
+      display: block;
+      width: 100%;
+    }
+    .dashboards-page {
+      max-width: none;
+      width: 100%;
+      animation: none;
+    }
     .block {
       display: flex;
       flex-direction: column;

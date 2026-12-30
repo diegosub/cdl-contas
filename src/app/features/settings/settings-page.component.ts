@@ -88,7 +88,9 @@ import { BackupApi } from '../../core/api/backup.api';
     }
 
     .settings-page {
-      max-width: 42rem;
+      max-width: none;
+      width: 100%;
+      animation: none;
     }
 
     .lead {

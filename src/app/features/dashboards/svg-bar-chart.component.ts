@@ -41,7 +41,6 @@ import type { DashboardMonthTotal } from '../../../../shared/models';
   styles: `
     .chart {
       width: 100%;
-      max-width: 640px;
       height: auto;
       display: block;
     }

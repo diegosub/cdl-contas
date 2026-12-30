@@ -110,8 +110,15 @@ function formatInformedAt(iso: string): string {
     </section>
   `,
   styles: `
+    :host {
+      display: block;
+      width: 100%;
+    }
+
     .unimed-page {
-      max-width: 44rem;
+      max-width: none;
+      width: 100%;
+      animation: none;
     }
 
     .lead {
