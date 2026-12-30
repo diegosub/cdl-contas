@@ -10,7 +10,7 @@
 
 - [x] **S1** Gravar na linha de cartão o valor com ponto ou vírgula - CTRL-01, CTRL-02, CTRL-03, CTRL-04
   Where: `shared/expense-amount.ts`, `shared/quick-card-expense.ts`, `electron/main/domain/expense-amount.spec.ts`, `electron/main/domain/quick-card-expense.spec.ts`, `src/app/features/month/month-page.component.ts`
-- [ ] **S2** Recusar na linha milhar, separador incompleto e mais de duas casas - CTRL-07
+- [x] **S2** Recusar na linha milhar, separador incompleto e mais de duas casas - CTRL-07
 - [ ] **S3** Gravar na nova despesa simples o valor com ponto ou vírgula - CTRL-05, CTRL-06, CTRL-09, CTRL-10
   Where: `src/app/features/month/expense-create-modal.component.ts`, `electron/main/domain/expense-amount.spec.ts`
 - [ ] **S4** Recusar na nova despesa simples o valor fora da gramática - CTRL-08

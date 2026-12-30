@@ -17,4 +17,10 @@ describe('expense amount', () => {
   it('CTRL-04 parses 10 as 10', () => {
     expect(parseExpenseAmount('10')).toBe(10);
   });
+
+  it('CTRL-07 rejects thousands, mixed separators, incomplete decimals, and more than two decimal places', () => {
+    for (const amount of ['1.234,56', '10,50.1', '10.', '10,', '10.123']) {
+      expect(parseExpenseAmount(amount), amount).toBeNull();
+    }
+  });
 });

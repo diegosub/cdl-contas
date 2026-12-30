@@ -350,4 +350,23 @@ describe('quick card expense', () => {
     expect(Object.keys(line.draft).sort()).toEqual(['amount', 'categoryId', 'description']);
     expect(line.draft).toEqual({ categoryId: '', description: '', amount: '' });
   });
+
+  it('CTRL-07 keeps each invalid amount in the draft and does not build a create input', () => {
+    const validText = { categoryId: 'cat-1', description: 'Almoço' };
+    const invalidAmounts = ['1.234,56', '10,50.1', '10.', '10,', '10.123'];
+
+    for (const amount of invalidAmounts) {
+      const state = {
+        ...openLine(),
+        draft: { ...validText, amount },
+      };
+
+      expect(missingMessage(state.draft), amount).toBe('Informe um valor maior que zero');
+      expect(conclude(state), amount).toBe('blocked');
+      expect(state.draft.amount, amount).toBe(amount);
+      expect(() => buildCreateInput(state.draft, 'card-1', '2026-12'), amount).toThrow(
+        'Rascunho de despesa incompleto',
+      );
+    }
+  });
 });
