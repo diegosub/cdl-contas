@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import type {
   DashboardCategoriesByMonthInput,
+  DashboardExpensesByCategoryInput,
   DashboardLastSixMonthsInput,
 } from '../../../shared/ipc/contracts';
 import { IpcChannels } from '../../../shared/ipc/contracts';
@@ -11,7 +12,7 @@ import type { DashboardService } from '../services/dashboard.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -28,7 +29,7 @@ function parseAsOf(input?: DashboardLastSixMonthsInput): Date {
   if (!input?.asOf) return new Date();
   const d = new Date(input.asOf);
   if (Number.isNaN(d.getTime())) {
-    throw new DomainError('VALIDATION_AS_OF', `Invalid asOf date: ${input.asOf}`);
+    throw new DomainError('VALIDATION_AS_OF', `Data asOf inválida: ${input.asOf}`);
   }
   return d;
 }
@@ -42,7 +43,7 @@ export function registerDashboardIpc(auth: AuthService, dashboard: DashboardServ
       try {
         return ok(dashboard.lastSixMonths(parseAsOf(input)));
       } catch (err) {
-        return toFail(err, 'DASHBOARD_ERROR', 'lastSixMonths failed');
+        return toFail(err, 'DASHBOARD_ERROR', 'Falha ao obter últimos seis meses');
       }
     },
   );
@@ -55,7 +56,20 @@ export function registerDashboardIpc(auth: AuthService, dashboard: DashboardServ
       try {
         return ok(dashboard.categoriesByMonth(input.yearMonth));
       } catch (err) {
-        return toFail(err, 'DASHBOARD_ERROR', 'categoriesByMonth failed');
+        return toFail(err, 'DASHBOARD_ERROR', 'Falha ao obter categorias do mês');
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IpcChannels.dashboard.expensesByCategory,
+    (_event, input: DashboardExpensesByCategoryInput) => {
+      const denied = requireAuth(auth);
+      if (denied) return fail('AUTH_REQUIRED', denied);
+      try {
+        return ok(dashboard.expensesByCategory(input.yearMonth, input.categoryId));
+      } catch (err) {
+        return toFail(err, 'DASHBOARD_ERROR', 'Falha ao obter despesas da categoria');
       }
     },
   );

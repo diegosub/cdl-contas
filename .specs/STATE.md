@@ -44,16 +44,11 @@
 
 ## Handoff
 
-- **Feature**: task-02-visualizacao-dashboards (`.specs/features/task-02-visualizacao-dashboards/`)
-- **Phase / Task**: Execute complete — Validate PASS
-- **Completed**: Specify + Discuss + Design (A) + Tasks + Execute T1–T15 + Verifier PASS (fix iteration 1)
+- **Feature**: informe-comprovante-unimed (`.specs/features/informe-comprovante-unimed/`)
+- **Phase / Task**: Execute T1–T12 implemented inline; Verifier not run; atomic commits deferred
+- **Completed**: Specify, Discuss, Tasks, Execute implementation (T1–T12)
 - **In-progress**: none
-- **Next step**: Interactive UAT / smoke offline do `.dmg` se desejado; push remoto opcional
-- **Blockers**: none
-- **Batch 1 commits**: T1 `0d39611`, T2 `2a5be3e`, T3 `ce972bc`, T4 `4c862fb`, T5 `1c9fd31`
-- **Batch 2 commits**: T6 `c73a269`, T7 `7dc17ba`, T8 `86ad434`, T9 `b421df8`, T10 `f8595c8`
-- **Batch 3 commits**: T11 `b8ca8ee`, T12 `c2a0371`, T13 `14ee945`, T14 `afdabf1`, T15 `20e32d3`
-- **Fix commit**: `a35d624` (verification gaps)
-- **Validation**: PASS — `.specs/features/task-02-visualizacao-dashboards/validation.md`
-- **Prior feature**: task-01-input — Validate PASS (`b6f8002`)
+- **Next step**: Smoke test (`npm start` → login → Unimed + banner); optional Verifier; commit Unimed only after isolating from pre-existing dirty tree
+- **Blockers**: Dirty working tree (task-03 backup + accounts removal + etc.) blocked atomic per-task commits without mixing unrelated files. Pre-existing `expense.service.spec` spentAmount failure on full `npm test`.
+- **Uncommitted files**: Unimed feature files mixed with prior session work
 - **Branch**: `main` (local; not pushed)

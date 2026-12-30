@@ -62,6 +62,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: validation.md:card soft-delete name resolve (pre-fix) (electron/main/services)
 - last seen: 2026-07-23T20:42:57Z
 
+### L-009 — UI and shell acceptance criteria need a test assertion that names the spec outcome; a build-only gate is not evidence-or-zero.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `src/app` · harmful: 0
+- features: informe-comprovante-unimed
+- evidence: UNI-05,UNI-06,UNI-10–14 (src/app)
+- last seen: 2026-09-04T14:01:36Z
+
+### L-010 — Ensure-idempotency tests must include an already-informed current-month row, not only pending.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `electron/main/services` · harmful: 0
+- features: informe-comprovante-unimed
+- evidence: UNI-02 edge: current-month informed re-ensure (electron/main/services)
+- last seen: 2026-09-04T14:01:36Z
+
+### L-011 — Assert UI/shell outcomes on a testable unit (store/guard), not only domain persist — Tasks Tests:none is not coverage
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: informe-comprovante-unimed
+- evidence: validation.md UNI-06/UNI-10–14 UI ACs no file:line (ui)
+- last seen: 2026-09-04T14:02:15Z
+
+### L-012 — When testing idempotent ensure, assert an already-informed current-period row is not reset, not only a pending re-run
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `domain` · harmful: 0
+- features: informe-comprovante-unimed
+- evidence: validation.md UNI-02 edge current-month informed re-ensure (domain)
+- last seen: 2026-09-04T14:02:31Z
+
+### L-013 — Assert failed authentication does not write feature rows; architectural isolation without a test is not evidence
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `auth` · harmful: 0
+- features: informe-comprovante-unimed
+- evidence: validation.md UNI-05 (auth)
+- last seen: 2026-09-04T14:02:31Z
+
 ## Quarantined (failed when applied — ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

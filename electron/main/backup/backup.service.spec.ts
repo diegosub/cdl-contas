@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseGateway } from '../db/database-gateway';
 import { CURRENT_SCHEMA_VERSION } from '../db/migrations/index';
 import { DomainError } from '../domain/errors';
@@ -28,7 +28,10 @@ describe('BackupService', () => {
     gateway.migrate();
 
     configStore = new BackupConfigStore(path.join(tmpDir, 'backup-config.json'));
-    service = new BackupService(gateway, configStore, { dbPath });
+    service = new BackupService(gateway, configStore, {
+      dbPath,
+      fallbackBackupFolder: path.join(tmpDir, 'fallback-backups'),
+    });
   });
 
   afterEach(() => {
@@ -173,5 +176,98 @@ describe('BackupService', () => {
 
       expect(result).toEqual({ userVersion: CURRENT_SCHEMA_VERSION });
     });
+  });
+
+  describe('restore', () => {
+    function insertCategory(name: string): void {
+      gateway
+        .getDb()
+        .prepare(
+          `INSERT INTO categories (id, name, color, createdAt, updatedAt)
+           VALUES (?, ?, NULL, '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`,
+        )
+        .run(`cat-${name}`, name);
+    }
+
+    function categoryNames(): string[] {
+      return (
+        gateway.getDb().prepare(`SELECT name FROM categories ORDER BY name`).all() as {
+          name: string;
+        }[]
+      ).map((r) => r.name);
+    }
+
+    it('replaces db content with the backup file, reopens the gateway, updates lastBackupAt, and leaves no marker', async () => {
+      service.setBackupFolder(backupFolder);
+      insertCategory('BeforeBackup');
+      const { filePath: backupPath } = await service.createBackup(new Date(2026, 7, 1, 9, 0, 0));
+
+      insertCategory('AfterBackup');
+      expect(categoryNames()).toEqual(['AfterBackup', 'BeforeBackup']);
+
+      await service.restore(backupPath);
+
+      expect(categoryNames()).toEqual(['BeforeBackup']);
+      expect(gateway.getDb().open).toBe(true);
+      expect(service.getStatus().lastBackupAt).not.toBeNull();
+      expect(fs.existsSync(`${dbPath}.restore-in-progress.json`)).toBe(false);
+    });
+
+    it('creates a pre-restore safety backup in the configured folder before replacing the db', async () => {
+      service.setBackupFolder(backupFolder);
+      insertCategory('Original');
+      const { filePath: backupPath } = await service.createBackup(new Date(2026, 7, 1, 9, 1, 0));
+      insertCategory('Changed');
+
+      await service.restore(backupPath);
+
+      const safetyFiles = fs
+        .readdirSync(backupFolder)
+        .filter((f) => f.startsWith('syscong-backup-pre-restore-'));
+      expect(safetyFiles.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('rolls back to the safety backup and throws RESTORE_FAILED when migration fails after copy', async () => {
+      service.setBackupFolder(backupFolder);
+      insertCategory('KeepMe');
+      const { filePath: backupPath } = await service.createBackup(new Date(2026, 7, 1, 9, 2, 0));
+      insertCategory('RemoveMe');
+
+      const migrateSpy = vi
+        .spyOn(gateway, 'migrate')
+        .mockImplementationOnce(() => {
+          throw new Error('simulated migration failure');
+        });
+
+      await expect(service.restore(backupPath)).rejects.toMatchObject({
+        code: 'RESTORE_FAILED',
+      });
+
+      migrateSpy.mockRestore();
+      expect(categoryNames()).toEqual(['KeepMe', 'RemoveMe']);
+      expect(gateway.getDb().open).toBe(true);
+      expect(fs.existsSync(`${dbPath}.restore-in-progress.json`)).toBe(false);
+    });
+
+    it('uses fallbackBackupFolder for the safety backup when no folder is configured', async () => {
+      const fallback = path.join(tmpDir, 'fallback-backups');
+      const externalBackup = createMigratedDb('external-backup.sqlite');
+      insertCategory('LocalOnly');
+
+      await service.restore(externalBackup);
+
+      expect(fs.readdirSync(fallback).some((f) => f.startsWith('syscong-backup-pre-restore-'))).toBe(
+        true,
+      );
+    });
+
+    function createMigratedDb(fileName: string): string {
+      const p = path.join(tmpDir, fileName);
+      const gw = new DatabaseGateway();
+      gw.open(p);
+      gw.migrate();
+      gw.close();
+      return p;
+    }
   });
 });

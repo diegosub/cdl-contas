@@ -9,19 +9,19 @@ export function registerAuthIpc(auth: AuthService): void {
       const result = auth.login(input);
       return ok(result);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Login failed';
+      const message = err instanceof Error ? err.message : 'Falha no login';
       return fail('AUTH_ERROR', message);
     }
   });
 
   ipcMain.handle(IpcChannels.auth.logout, () => {
     if (!auth.isAuthenticated()) {
-      return fail('AUTH_REQUIRED', 'Authentication required');
+      return fail('AUTH_REQUIRED', 'Autenticação necessária');
     }
     try {
       return ok(auth.logout());
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Logout failed';
+      const message = err instanceof Error ? err.message : 'Falha no logout';
       return fail('AUTH_ERROR', message);
     }
   });

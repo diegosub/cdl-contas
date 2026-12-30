@@ -1,7 +1,9 @@
 import { ipcMain } from 'electron';
 import type {
   CardCreateInput,
+  CardImportInvoiceInput,
   CardPayInvoiceInput,
+  CardReorderExpensesInput,
   CardStatementInput,
   CardUnpayInvoiceInput,
   CardUpdateInput,
@@ -14,7 +16,7 @@ import type { CardService } from '../services/card.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -34,7 +36,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.list());
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'List cards failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao listar cartões');
     }
   });
 
@@ -44,7 +46,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.create(input));
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Create card failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao criar cartão');
     }
   });
 
@@ -54,7 +56,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.update(id, input));
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Update card failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao atualizar cartão');
     }
   });
 
@@ -65,7 +67,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
       cards.delete(id);
       return ok(undefined);
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Delete card failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao excluir cartão');
     }
   });
 
@@ -75,7 +77,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.getStatement(input));
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Get statement failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao obter extrato');
     }
   });
 
@@ -85,7 +87,7 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.payInvoice(input));
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Pay invoice failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao pagar fatura');
     }
   });
 
@@ -95,7 +97,37 @@ export function registerCardsIpc(auth: AuthService, cards: CardService): void {
     try {
       return ok(cards.unpayInvoice(input));
     } catch (err) {
-      return toFail(err, 'CARDS_ERROR', 'Unpay invoice failed');
+      return toFail(err, 'CARDS_ERROR', 'Falha ao desmarcar fatura');
+    }
+  });
+
+  ipcMain.handle(IpcChannels.cards.reorderExpenses, (_event, input: CardReorderExpensesInput) => {
+    const denied = requireAuth(auth);
+    if (denied) return fail('AUTH_REQUIRED', denied);
+    try {
+      return ok(cards.reorderExpenses(input));
+    } catch (err) {
+      return toFail(err, 'CARDS_ERROR', 'Falha ao reordenar despesas');
+    }
+  });
+
+  ipcMain.handle(IpcChannels.cards.importInvoicePreview, (_event, input: CardImportInvoiceInput) => {
+    const denied = requireAuth(auth);
+    if (denied) return fail('AUTH_REQUIRED', denied);
+    try {
+      return ok(cards.importInvoicePreview(input));
+    } catch (err) {
+      return toFail(err, 'CARDS_ERROR', 'Falha na prévia da importação');
+    }
+  });
+
+  ipcMain.handle(IpcChannels.cards.importInvoiceCommit, (_event, input: CardImportInvoiceInput) => {
+    const denied = requireAuth(auth);
+    if (denied) return fail('AUTH_REQUIRED', denied);
+    try {
+      return ok(cards.importInvoiceCommit(input));
+    } catch (err) {
+      return toFail(err, 'CARDS_ERROR', 'Falha ao importar fatura');
     }
   });
 }

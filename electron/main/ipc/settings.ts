@@ -8,7 +8,7 @@ import type { SettingsService } from '../services/settings.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -32,7 +32,7 @@ export function registerSettingsIpc(auth: AuthService, settings: SettingsService
     try {
       return ok(settings.get());
     } catch (err) {
-      return toFail(err, 'SETTINGS_ERROR', 'Get settings failed');
+      return toFail(err, 'SETTINGS_ERROR', 'Falha ao obter configurações');
     }
   });
 
@@ -42,7 +42,7 @@ export function registerSettingsIpc(auth: AuthService, settings: SettingsService
     try {
       return ok(settings.update(input));
     } catch (err) {
-      return toFail(err, 'SETTINGS_ERROR', 'Update settings failed');
+      return toFail(err, 'SETTINGS_ERROR', 'Falha ao atualizar configurações');
     }
   });
 }

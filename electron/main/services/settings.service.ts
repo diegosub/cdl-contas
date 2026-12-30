@@ -61,18 +61,20 @@ export class SettingsService {
   private validate(partial: SettingsUpdateInput): void {
     if (partial.spendingLimit !== undefined) {
       if (!(partial.spendingLimit >= 0) || !Number.isFinite(partial.spendingLimit)) {
-        throw new Error('VALIDATION_SETTINGS: spendingLimit must be >= 0');
+        throw new Error('VALIDATION_SETTINGS: o limite de gastos (spendingLimit) deve ser >= 0');
       }
     }
     if (partial.income !== undefined) {
       if (!(partial.income >= 0) || !Number.isFinite(partial.income)) {
-        throw new Error('VALIDATION_SETTINGS: income must be >= 0');
+        throw new Error('VALIDATION_SETTINGS: a renda (income) deve ser >= 0');
       }
     }
     if (partial.dueAlertDays !== undefined) {
       const d = partial.dueAlertDays;
       if (!Number.isInteger(d) || d < 0) {
-        throw new Error('VALIDATION_SETTINGS: dueAlertDays must be an integer >= 0');
+        throw new Error(
+          'VALIDATION_SETTINGS: dueAlertDays deve ser um inteiro >= 0',
+        );
       }
     }
   }

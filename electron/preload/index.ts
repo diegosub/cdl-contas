@@ -12,13 +12,6 @@ const api: SyscongApi = {
     update: (id, input) => ipcRenderer.invoke(IpcChannels.categories.update, id, input),
     delete: (id) => ipcRenderer.invoke(IpcChannels.categories.delete, id),
   },
-  accounts: {
-    list: () => ipcRenderer.invoke(IpcChannels.accounts.list),
-    create: (input) => ipcRenderer.invoke(IpcChannels.accounts.create, input),
-    update: (id, input) => ipcRenderer.invoke(IpcChannels.accounts.update, id, input),
-    delete: (id) => ipcRenderer.invoke(IpcChannels.accounts.delete, id),
-    getLedger: (accountId) => ipcRenderer.invoke(IpcChannels.accounts.getLedger, accountId),
-  },
   cards: {
     list: () => ipcRenderer.invoke(IpcChannels.cards.list),
     create: (input) => ipcRenderer.invoke(IpcChannels.cards.create, input),
@@ -27,6 +20,10 @@ const api: SyscongApi = {
     getStatement: (input) => ipcRenderer.invoke(IpcChannels.cards.getStatement, input),
     payInvoice: (input) => ipcRenderer.invoke(IpcChannels.cards.payInvoice, input),
     unpayInvoice: (input) => ipcRenderer.invoke(IpcChannels.cards.unpayInvoice, input),
+    reorderExpenses: (input) => ipcRenderer.invoke(IpcChannels.cards.reorderExpenses, input),
+    importInvoicePreview: (input) =>
+      ipcRenderer.invoke(IpcChannels.cards.importInvoicePreview, input),
+    importInvoiceCommit: (input) => ipcRenderer.invoke(IpcChannels.cards.importInvoiceCommit, input),
   },
   expenses: {
     list: (filter) => ipcRenderer.invoke(IpcChannels.expenses.list, filter),
@@ -46,6 +43,22 @@ const api: SyscongApi = {
     lastSixMonths: (input) => ipcRenderer.invoke(IpcChannels.dashboard.lastSixMonths, input),
     categoriesByMonth: (input) =>
       ipcRenderer.invoke(IpcChannels.dashboard.categoriesByMonth, input),
+    expensesByCategory: (input) =>
+      ipcRenderer.invoke(IpcChannels.dashboard.expensesByCategory, input),
+  },
+  backup: {
+    getStatus: () => ipcRenderer.invoke(IpcChannels.backup.getStatus),
+    chooseFolder: () => ipcRenderer.invoke(IpcChannels.backup.chooseFolder),
+    createBackup: () => ipcRenderer.invoke(IpcChannels.backup.createBackup),
+    chooseRestoreFile: () => ipcRenderer.invoke(IpcChannels.backup.chooseRestoreFile),
+    executeRestore: (input) => ipcRenderer.invoke(IpcChannels.backup.executeRestore, input),
+    openBackupFolder: () => ipcRenderer.invoke(IpcChannels.backup.openBackupFolder),
+  },
+  unimed: {
+    ensure: () => ipcRenderer.invoke(IpcChannels.unimed.ensure),
+    list: () => ipcRenderer.invoke(IpcChannels.unimed.list),
+    inform: (input) => ipcRenderer.invoke(IpcChannels.unimed.inform, input),
+    undo: (input) => ipcRenderer.invoke(IpcChannels.unimed.undo, input),
   },
 };
 

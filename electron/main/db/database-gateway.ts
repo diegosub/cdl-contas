@@ -36,7 +36,7 @@ export class DatabaseGateway {
 
   private requireDb(): Database.Database {
     if (!this.db) {
-      throw new Error('DatabaseGateway: database is not open');
+      throw new Error('DatabaseGateway: o banco de dados não está aberto');
     }
     return this.db;
   }

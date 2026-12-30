@@ -13,7 +13,7 @@ import type { ExpenseService } from '../services/expense.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -33,7 +33,7 @@ export function registerExpensesIpc(auth: AuthService, expenses: ExpenseService)
     try {
       return ok(expenses.list(filter));
     } catch (err) {
-      return toFail(err, 'EXPENSES_ERROR', 'List expenses failed');
+      return toFail(err, 'EXPENSES_ERROR', 'Falha ao listar despesas');
     }
   });
 
@@ -43,7 +43,7 @@ export function registerExpensesIpc(auth: AuthService, expenses: ExpenseService)
     try {
       return ok(expenses.create(input));
     } catch (err) {
-      return toFail(err, 'EXPENSES_ERROR', 'Create expense failed');
+      return toFail(err, 'EXPENSES_ERROR', 'Falha ao criar despesa');
     }
   });
 
@@ -55,7 +55,7 @@ export function registerExpensesIpc(auth: AuthService, expenses: ExpenseService)
       try {
         return ok(expenses.update(id, input));
       } catch (err) {
-        return toFail(err, 'EXPENSES_ERROR', 'Update expense failed');
+        return toFail(err, 'EXPENSES_ERROR', 'Falha ao atualizar despesa');
       }
     },
   );
@@ -67,7 +67,7 @@ export function registerExpensesIpc(auth: AuthService, expenses: ExpenseService)
       expenses.delete(id);
       return ok(undefined);
     } catch (err) {
-      return toFail(err, 'EXPENSES_ERROR', 'Delete expense failed');
+      return toFail(err, 'EXPENSES_ERROR', 'Falha ao excluir despesa');
     }
   });
 
@@ -77,7 +77,7 @@ export function registerExpensesIpc(auth: AuthService, expenses: ExpenseService)
     try {
       return ok(expenses.markPaid(input));
     } catch (err) {
-      return toFail(err, 'EXPENSES_ERROR', 'Mark paid failed');
+      return toFail(err, 'EXPENSES_ERROR', 'Falha ao marcar despesa como paga');
     }
   });
 }

@@ -8,7 +8,7 @@ import type { MonthSummaryService } from '../services/month-summary.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -31,7 +31,7 @@ export function registerMonthSummaryIpc(
     try {
       return ok(monthSummary.get(input.yearMonth));
     } catch (err) {
-      return toFail(err, 'MONTH_SUMMARY_ERROR', 'Get month summary failed');
+      return toFail(err, 'MONTH_SUMMARY_ERROR', 'Falha ao obter resumo do mês');
     }
   });
 }

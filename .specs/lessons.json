@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 9,
+  "next_id": 14,
   "lessons": [
     {
       "id": "L-001",
@@ -148,6 +148,96 @@
       ],
       "created": "2026-07-23T20:42:57Z",
       "last_seen": "2026-07-23T20:42:57Z"
+    },
+    {
+      "id": "L-009",
+      "key": "ac_gap::ui and shell acceptance criteria need a test assertion that names the spec outcome a build only gate is not evidence or zero",
+      "text": "UI and shell acceptance criteria need a test assertion that names the spec outcome; a build-only gate is not evidence-or-zero.",
+      "signal": "ac_gap",
+      "scope": "src/app",
+      "status": "candidate",
+      "features": [
+        "informe-comprovante-unimed"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "UNI-05,UNI-06,UNI-10–14 (src/app)"
+      ],
+      "created": "2026-09-04T14:01:36Z",
+      "last_seen": "2026-09-04T14:01:36Z"
+    },
+    {
+      "id": "L-010",
+      "key": "ac_gap::ensure idempotency tests must include an already informed current month row not only pending",
+      "text": "Ensure-idempotency tests must include an already-informed current-month row, not only pending.",
+      "signal": "ac_gap",
+      "scope": "electron/main/services",
+      "status": "candidate",
+      "features": [
+        "informe-comprovante-unimed"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "UNI-02 edge: current-month informed re-ensure (electron/main/services)"
+      ],
+      "created": "2026-09-04T14:01:36Z",
+      "last_seen": "2026-09-04T14:01:36Z"
+    },
+    {
+      "id": "L-011",
+      "key": "ac_gap::assert ui shell outcomes on a testable unit store guard not only domain persist tasks tests none is not coverage",
+      "text": "Assert UI/shell outcomes on a testable unit (store/guard), not only domain persist — Tasks Tests:none is not coverage",
+      "signal": "ac_gap",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "informe-comprovante-unimed"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md UNI-06/UNI-10–14 UI ACs no file:line (ui)"
+      ],
+      "created": "2026-09-04T14:02:15Z",
+      "last_seen": "2026-09-04T14:02:15Z"
+    },
+    {
+      "id": "L-012",
+      "key": "ac_gap::when testing idempotent ensure assert an already informed current period row is not reset not only a pending re run",
+      "text": "When testing idempotent ensure, assert an already-informed current-period row is not reset, not only a pending re-run",
+      "signal": "ac_gap",
+      "scope": "domain",
+      "status": "candidate",
+      "features": [
+        "informe-comprovante-unimed"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md UNI-02 edge current-month informed re-ensure (domain)"
+      ],
+      "created": "2026-09-04T14:02:31Z",
+      "last_seen": "2026-09-04T14:02:31Z"
+    },
+    {
+      "id": "L-013",
+      "key": "ac_gap::assert failed authentication does not write feature rows architectural isolation without a test is not evidence",
+      "text": "Assert failed authentication does not write feature rows; architectural isolation without a test is not evidence",
+      "signal": "ac_gap",
+      "scope": "auth",
+      "status": "candidate",
+      "features": [
+        "informe-comprovante-unimed"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "validation.md UNI-05 (auth)"
+      ],
+      "created": "2026-09-04T14:02:31Z",
+      "last_seen": "2026-09-04T14:02:31Z"
     }
   ]
 }

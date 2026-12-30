@@ -1,6 +1,6 @@
 {
   "name": "syscong",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Syscong — desktop personal finance (offline)",
   "main": "dist-electron/electron/main/index.js",
@@ -16,6 +16,7 @@
     "dist:mac": "npm run build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --config electron-builder.yml"
   },
   "dependencies": {
+    "@angular/cdk": "^19.2.19",
     "@angular/common": "^19.2.0",
     "@angular/compiler": "^19.2.0",
     "@angular/core": "^19.2.0",

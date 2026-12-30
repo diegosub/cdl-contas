@@ -8,8 +8,8 @@ import { CURRENT_SCHEMA_VERSION } from '../db/migrations/index';
 import { inspectSqliteFile, isSqliteHeader } from './sqlite-file-validator';
 
 describe('CURRENT_SCHEMA_VERSION', () => {
-  it('equals the highest migration version (today: 4) and matches a freshly migrated DB', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(4);
+  it('equals the highest migration version (today: 6) and matches a freshly migrated DB', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(6);
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syscong-schema-version-'));
     const dbPath = path.join(dir, 'db.sqlite');

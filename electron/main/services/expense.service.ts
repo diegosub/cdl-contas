@@ -7,9 +7,8 @@ import type {
 } from '../../../shared/ipc/contracts';
 import type { Expense } from '../../../shared/models';
 import { DomainError } from '../domain/errors';
-import { clampDay } from '../domain/invoice-cycle';
+import { clampDay, purchaseWindow } from '../domain/invoice-cycle';
 import type { DatabaseGateway } from '../db/database-gateway';
-import type { AccountService } from './account.service';
 import type { CardService } from './card.service';
 
 type ExpenseRow = {
@@ -22,12 +21,17 @@ type ExpenseRow = {
   paid: number;
   type: 'simple' | 'card';
   cardId: string | null;
-  accountId: string | null;
   recurrenceRule: string | null;
   parentExpenseId: string | null;
+  rowColor: string | null;
   createdAt: string;
   updatedAt: string;
 };
+
+const EXPENSE_SELECT = `id, date, categoryId, description, amount, recurring, paid, type,
+                cardId, recurrenceRule, parentExpenseId, rowColor, createdAt, updatedAt`;
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 function mapRow(row: ExpenseRow): Expense {
   return {
@@ -40,9 +44,9 @@ function mapRow(row: ExpenseRow): Expense {
     paid: row.paid === 1,
     type: row.type,
     cardId: row.cardId,
-    accountId: row.accountId,
     recurrenceRule: row.recurrenceRule,
     parentExpenseId: row.parentExpenseId,
+    rowColor: row.rowColor,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -59,10 +63,22 @@ function occurrenceDate(yearMonth: string, templateDay: number): string {
   return `${yearMonth}-${String(day).padStart(2, '0')}`;
 }
 
+function toDateString(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function addMonths(year: number, month: number, delta: number): { year: number; month: number } {
+  const idx = year * 12 + (month - 1) + delta;
+  return { year: Math.floor(idx / 12), month: (idx % 12) + 1 };
+}
+
+function formatYearMonth(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 export class ExpenseService {
   constructor(
     private readonly db: DatabaseGateway,
-    private readonly accounts: AccountService,
     private readonly cards: CardService,
   ) {}
 
@@ -72,8 +88,7 @@ export class ExpenseService {
       const rows = this.db
         .getDb()
         .prepare(
-          `SELECT id, date, categoryId, description, amount, recurring, paid, type,
-                  cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
+          `SELECT ${EXPENSE_SELECT}
            FROM expenses
            WHERE strftime('%Y-%m', date) = ?
              AND NOT (recurring = 1 AND parentExpenseId IS NULL)
@@ -86,8 +101,7 @@ export class ExpenseService {
     const rows = this.db
       .getDb()
       .prepare(
-        `SELECT id, date, categoryId, description, amount, recurring, paid, type,
-                cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
+        `SELECT ${EXPENSE_SELECT}
          FROM expenses
          ORDER BY date ASC, createdAt ASC`,
       )
@@ -98,63 +112,57 @@ export class ExpenseService {
   getById(id: string): Expense | null {
     const row = this.db
       .getDb()
-      .prepare(
-        `SELECT id, date, categoryId, description, amount, recurring, paid, type,
-                cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
-         FROM expenses WHERE id = ?`,
-      )
+      .prepare(`SELECT ${EXPENSE_SELECT} FROM expenses WHERE id = ?`)
       .get(id) as ExpenseRow | undefined;
     return row ? mapRow(row) : null;
   }
 
   create(input: ExpenseCreateInput): Expense {
     this.validateAmount(input.amount);
-    const normalized = this.normalizeTypeFields(input.type, input.cardId, input.accountId);
+    const cardId = this.normalizeCardId(input.type, input.cardId);
     this.assertCategoryExists(input.categoryId);
-    if (normalized.cardId) this.assertCardExists(normalized.cardId);
-    if (normalized.accountId) this.assertAccountExists(normalized.accountId);
+    if (cardId) this.assertCardExists(cardId);
 
+    const date = this.resolveCreateDate(input, cardId);
     const paid = input.type === 'simple' ? input.paid === true : false;
+    const rowColor =
+      input.type === 'card' ? this.normalizeRowColor(input.rowColor) : null;
     const id = uuidv4();
     const now = new Date().toISOString();
+    const isCardInsert = input.type === 'card' && !!cardId;
 
     this.db.transaction(() => {
+      if (isCardInsert) {
+        this.bumpCycleSortOrders(cardId!, input, date);
+      }
+
       this.db
         .getDb()
         .prepare(
           `INSERT INTO expenses
            (id, date, categoryId, description, amount, recurring, paid, type,
-            cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+            cardId, recurrenceRule, parentExpenseId, sortOrder, rowColor, createdAt, updatedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
         )
         .run(
           id,
-          input.date,
+          date,
           input.categoryId,
           input.description,
           input.amount,
           input.recurring ? 1 : 0,
           paid ? 1 : 0,
           input.type,
-          normalized.cardId,
-          normalized.accountId,
+          cardId,
           input.recurrenceRule ?? null,
+          isCardInsert ? 0 : null,
+          rowColor,
           now,
           now,
         );
 
-      if (paid && normalized.accountId) {
-        this.accounts.applyExpensePayment({
-          accountId: normalized.accountId,
-          expenseId: id,
-          amount: input.amount,
-          description: input.description,
-          entryDate: input.date,
-        });
-      }
-
-      if (input.type === 'card' && normalized.cardId) {
-        this.cards.recalculateSpentAmount(normalized.cardId);
+      if (input.type === 'card' && cardId) {
+        this.cards.recalculateSpentAmount(cardId);
       }
     });
 
@@ -164,48 +172,40 @@ export class ExpenseService {
   update(id: string, input: ExpenseUpdateInput): Expense {
     const existing = this.getById(id);
     if (!existing) {
-      throw new DomainError('EXPENSE_NOT_FOUND', `Expense not found: ${id}`);
+      throw new DomainError('EXPENSE_NOT_FOUND', `Despesa não encontrada: ${id}`);
     }
 
     const type = input.type ?? existing.type;
     const amount = input.amount ?? existing.amount;
     this.validateAmount(amount);
 
-    const cardId = input.cardId !== undefined ? input.cardId : existing.cardId;
-    const accountId = input.accountId !== undefined ? input.accountId : existing.accountId;
-    const normalized = this.normalizeTypeFields(type, cardId, accountId);
+    const cardIdRaw = input.cardId !== undefined ? input.cardId : existing.cardId;
+    const cardId = this.normalizeCardId(type, cardIdRaw);
 
     const categoryId = input.categoryId ?? existing.categoryId;
     this.assertCategoryExists(categoryId);
-    if (normalized.cardId) this.assertCardExists(normalized.cardId);
-    if (normalized.accountId) this.assertAccountExists(normalized.accountId);
+    if (cardId) this.assertCardExists(cardId);
 
     const date = input.date ?? existing.date;
     const description = input.description ?? existing.description;
     const recurring = input.recurring ?? existing.recurring;
     const recurrenceRule =
       input.recurrenceRule !== undefined ? input.recurrenceRule : existing.recurrenceRule;
+    const rowColor =
+      type === 'card'
+        ? input.rowColor !== undefined
+          ? this.normalizeRowColor(input.rowColor)
+          : existing.rowColor
+        : null;
     const now = new Date().toISOString();
 
-    const amountOrAccountChanged =
-      existing.type === 'simple' &&
-      existing.paid &&
-      (amount !== existing.amount || normalized.accountId !== existing.accountId);
-
     this.db.transaction(() => {
-      if (amountOrAccountChanged && existing.accountId) {
-        this.accounts.reverseExpensePayment({
-          accountId: existing.accountId,
-          expenseId: id,
-        });
-      }
-
       this.db
         .getDb()
         .prepare(
           `UPDATE expenses SET
              date = ?, categoryId = ?, description = ?, amount = ?, recurring = ?,
-             type = ?, cardId = ?, accountId = ?, recurrenceRule = ?, updatedAt = ?
+             type = ?, cardId = ?, recurrenceRule = ?, rowColor = ?, updatedAt = ?
            WHERE id = ?`,
         )
         .run(
@@ -215,26 +215,16 @@ export class ExpenseService {
           amount,
           recurring ? 1 : 0,
           type,
-          normalized.cardId,
-          normalized.accountId,
+          cardId,
           recurrenceRule,
+          rowColor,
           now,
           id,
         );
 
-      if (amountOrAccountChanged && normalized.accountId) {
-        this.accounts.applyExpensePayment({
-          accountId: normalized.accountId,
-          expenseId: id,
-          amount,
-          description,
-          entryDate: date,
-        });
-      }
-
       const cardsToRecalc = new Set<string>();
       if (existing.type === 'card' && existing.cardId) cardsToRecalc.add(existing.cardId);
-      if (type === 'card' && normalized.cardId) cardsToRecalc.add(normalized.cardId);
+      if (type === 'card' && cardId) cardsToRecalc.add(cardId);
       for (const cid of cardsToRecalc) {
         this.cards.recalculateSpentAmount(cid);
       }
@@ -246,17 +236,10 @@ export class ExpenseService {
   delete(id: string): void {
     const existing = this.getById(id);
     if (!existing) {
-      throw new DomainError('EXPENSE_NOT_FOUND', `Expense not found: ${id}`);
+      throw new DomainError('EXPENSE_NOT_FOUND', `Despesa não encontrada: ${id}`);
     }
 
     this.db.transaction(() => {
-      if (existing.type === 'simple' && existing.paid && existing.accountId) {
-        this.accounts.reverseExpensePayment({
-          accountId: existing.accountId,
-          expenseId: id,
-        });
-      }
-
       this.db.getDb().prepare(`DELETE FROM expenses WHERE id = ?`).run(id);
 
       if (existing.type === 'card' && existing.cardId) {
@@ -268,7 +251,7 @@ export class ExpenseService {
   markPaid(input: ExpenseMarkPaidInput): Expense {
     const existing = this.getById(input.id);
     if (!existing) {
-      throw new DomainError('EXPENSE_NOT_FOUND', `Expense not found: ${input.id}`);
+      throw new DomainError('EXPENSE_NOT_FOUND', `Despesa não encontrada: ${input.id}`);
     }
 
     if (existing.type === 'card') {
@@ -283,35 +266,10 @@ export class ExpenseService {
     }
 
     const now = new Date().toISOString();
-
-    this.db.transaction(() => {
-      if (input.paid) {
-        if (existing.accountId) {
-          this.accounts.applyExpensePayment({
-            accountId: existing.accountId,
-            expenseId: existing.id,
-            amount: existing.amount,
-            description: existing.description,
-            entryDate: existing.date,
-          });
-        }
-        this.db
-          .getDb()
-          .prepare(`UPDATE expenses SET paid = 1, updatedAt = ? WHERE id = ?`)
-          .run(now, existing.id);
-      } else {
-        if (existing.accountId) {
-          this.accounts.reverseExpensePayment({
-            accountId: existing.accountId,
-            expenseId: existing.id,
-          });
-        }
-        this.db
-          .getDb()
-          .prepare(`UPDATE expenses SET paid = 0, updatedAt = ? WHERE id = ?`)
-          .run(now, existing.id);
-      }
-    });
+    this.db
+      .getDb()
+      .prepare(`UPDATE expenses SET paid = ?, updatedAt = ? WHERE id = ?`)
+      .run(input.paid ? 1 : 0, now, existing.id);
 
     return this.getById(existing.id)!;
   }
@@ -320,8 +278,7 @@ export class ExpenseService {
     const templates = this.db
       .getDb()
       .prepare(
-        `SELECT id, date, categoryId, description, amount, recurring, paid, type,
-                cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt
+        `SELECT ${EXPENSE_SELECT}
          FROM expenses
          WHERE recurring = 1 AND parentExpenseId IS NULL`,
       )
@@ -340,8 +297,8 @@ export class ExpenseService {
       .prepare(
         `INSERT INTO expenses
          (id, date, categoryId, description, amount, recurring, paid, type,
-          cardId, accountId, recurrenceRule, parentExpenseId, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?)`,
+          cardId, recurrenceRule, parentExpenseId, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?)`,
       );
 
     this.db.transaction(() => {
@@ -362,7 +319,6 @@ export class ExpenseService {
           template.amount,
           template.type,
           template.cardId,
-          template.accountId,
           template.recurrenceRule,
           template.id,
           now,
@@ -380,40 +336,58 @@ export class ExpenseService {
     });
   }
 
+  private resolveCreateDate(input: ExpenseCreateInput, cardId: string | null): string {
+    if (input.date) {
+      return input.date;
+    }
+
+    if (input.type === 'card' && input.yearMonth && cardId) {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.yearMonth)) {
+        throw new DomainError(
+          'VALIDATION_YEAR_MONTH',
+          `yearMonth deve estar no formato AAAA-MM, recebido: ${input.yearMonth}`,
+        );
+      }
+      const card = this.cards.getById(cardId);
+      if (!card) {
+        throw new DomainError('VALIDATION_CARD', `Cartão não encontrado: ${cardId}`);
+      }
+      return toDateString(purchaseWindow(input.yearMonth, card.closingDay).end);
+    }
+
+    throw new DomainError(
+      'VALIDATION_DATE',
+      'A data é obrigatória (ou yearMonth para despesa de cartão)',
+    );
+  }
+
   private validateAmount(amount: number): void {
     if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
-      throw new DomainError('VALIDATION_AMOUNT', 'amount must be a number greater than 0');
+      throw new DomainError('VALIDATION_AMOUNT', 'O valor deve ser um número maior que zero');
     }
   }
 
-  private normalizeTypeFields(
+  private normalizeCardId(
     type: 'simple' | 'card',
     cardId: string | null | undefined,
-    accountId: string | null | undefined,
-  ): { cardId: string | null; accountId: string | null } {
+  ): string | null {
     if (type === 'card') {
       if (!cardId) {
         throw new DomainError(
           'VALIDATION_CARD_ID',
-          'cardId is required when type is card',
+          'cardId é obrigatório quando o tipo é cartão',
         );
       }
-      if (accountId) {
-        throw new DomainError(
-          'VALIDATION_ACCOUNT_ID',
-          'accountId must be null when type is card',
-        );
-      }
-      return { cardId, accountId: null };
+      return cardId;
     }
 
     if (cardId) {
       throw new DomainError(
         'VALIDATION_CARD_ID',
-        'cardId must be null/absent when type is simple',
+        'cardId deve ser nulo/ausente quando o tipo é simples',
       );
     }
-    return { cardId: null, accountId: accountId ?? null };
+    return null;
   }
 
   private assertCategoryExists(categoryId: string): void {
@@ -422,19 +396,82 @@ export class ExpenseService {
       .prepare(`SELECT id FROM categories WHERE id = ? AND deletedAt IS NULL`)
       .get(categoryId) as { id: string } | undefined;
     if (!row) {
-      throw new DomainError('VALIDATION_CATEGORY', `Category not found: ${categoryId}`);
+      throw new DomainError('VALIDATION_CATEGORY', `Categoria não encontrada: ${categoryId}`);
     }
   }
 
   private assertCardExists(cardId: string): void {
     if (!this.cards.getById(cardId)) {
-      throw new DomainError('VALIDATION_CARD', `Card not found: ${cardId}`);
+      throw new DomainError('VALIDATION_CARD', `Cartão não encontrado: ${cardId}`);
     }
   }
 
-  private assertAccountExists(accountId: string): void {
-    if (!this.accounts.getById(accountId)) {
-      throw new DomainError('VALIDATION_ACCOUNT', `Account not found: ${accountId}`);
+  private normalizeRowColor(color: string | null | undefined): string | null {
+    if (color == null || color === '') return null;
+    if (!HEX_COLOR_RE.test(color)) {
+      throw new DomainError(
+        'VALIDATION_ROW_COLOR',
+        'rowColor deve ser um hex #rrggbb ou nulo',
+      );
     }
+    return color.toLowerCase();
+  }
+
+  private bumpCycleSortOrders(
+    cardId: string,
+    input: ExpenseCreateInput,
+    date: string,
+  ): void {
+    const card = this.cards.getById(cardId);
+    if (!card) return;
+
+    const yearMonth = this.resolveCycleYearMonth(cardId, input, date);
+    if (!yearMonth) return;
+
+    const window = purchaseWindow(yearMonth, card.closingDay);
+    const start = toDateString(window.start);
+    const end = toDateString(window.end);
+    const now = new Date().toISOString();
+
+    const rows = this.db
+      .getDb()
+      .prepare(
+        `SELECT id
+         FROM expenses
+         WHERE type = 'card' AND cardId = ? AND date >= ? AND date <= ?
+         ORDER BY CASE WHEN sortOrder IS NULL THEN 1 ELSE 0 END,
+                  sortOrder ASC, date DESC, createdAt DESC`,
+      )
+      .all(cardId, start, end) as { id: string }[];
+
+    const updateStmt = this.db
+      .getDb()
+      .prepare(`UPDATE expenses SET sortOrder = ?, updatedAt = ? WHERE id = ?`);
+
+    for (let i = 0; i < rows.length; i++) {
+      updateStmt.run(i + 1, now, rows[i].id);
+    }
+  }
+
+  private resolveCycleYearMonth(
+    cardId: string,
+    input: ExpenseCreateInput,
+    date: string,
+  ): string | null {
+    if (input.yearMonth) return input.yearMonth;
+
+    const card = this.cards.getById(cardId);
+    if (!card) return null;
+
+    const [year, month] = date.split('-').map(Number);
+    for (const delta of [0, -1, 1]) {
+      const shifted = addMonths(year, month, delta);
+      const yearMonth = formatYearMonth(shifted.year, shifted.month);
+      const window = purchaseWindow(yearMonth, card.closingDay);
+      if (date >= toDateString(window.start) && date <= toDateString(window.end)) {
+        return yearMonth;
+      }
+    }
+    return null;
   }
 }

@@ -15,7 +15,7 @@ function assertYearMonth(yearMonth: string): void {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(yearMonth)) {
     throw new DomainError(
       'VALIDATION_YEAR_MONTH',
-      `yearMonth must be YYYY-MM, got: ${yearMonth}`,
+      `yearMonth deve estar no formato AAAA-MM, recebido: ${yearMonth}`,
     );
   }
 }
@@ -30,6 +30,8 @@ type SimpleRow = {
   amount: number;
   paid: number;
   date: string;
+  categoryId: string;
+  recurring: number;
 };
 
 type CardExpenseRow = {
@@ -74,6 +76,7 @@ export class MonthSummaryService {
       return {
         cardId: card.id,
         cardName: card.name,
+        cardColor: card.color,
         invoiceTotal,
         expenseCount: inCycle.length,
         invoicePaid: invoicePaidByCard.get(card.id) === true,
@@ -87,6 +90,8 @@ export class MonthSummaryService {
       amount: s.amount,
       paid: s.paid === 1,
       date: s.date,
+      categoryId: s.categoryId,
+      recurring: s.recurring === 1,
     }));
 
     let totalPaid = 0;
@@ -102,6 +107,7 @@ export class MonthSummaryService {
 
     const totalExpenses = totalPaid + totalPending;
     const remainingToSpend = settings.spendingLimit - totalExpenses;
+    const monthSurplus = settings.income - totalExpenses;
 
     const alerts = buildMonthAlerts({
       asOf,
@@ -144,6 +150,7 @@ export class MonthSummaryService {
       spendingLimit: settings.spendingLimit,
       income: settings.income,
       remainingToSpend,
+      monthSurplus,
       alerts,
       cardGroups,
       simpleExpenses,
@@ -154,7 +161,7 @@ export class MonthSummaryService {
     return this.db
       .getDb()
       .prepare(
-        `SELECT id, description, amount, paid, date
+        `SELECT id, description, amount, paid, date, categoryId, recurring
          FROM expenses
          WHERE type = 'simple'
            AND strftime('%Y-%m', date) = ?

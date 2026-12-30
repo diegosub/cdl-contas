@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthApi } from '../core/api/auth.api';
+import { UnimedReminderStore } from '../features/unimed/unimed-reminder.store';
 
 @Component({
   selector: 'app-shell',
@@ -18,12 +19,22 @@ import { AuthApi } from '../core/api/auth.api';
         </div>
 
         <nav>
-          <a routerLink="/month" routerLinkActive="active">Mês</a>
+          <a routerLink="/month" routerLinkActive="active">Controle</a>
           <a routerLink="/dashboards" routerLinkActive="active">Dashboards</a>
-          <a routerLink="/expenses" routerLinkActive="active">Despesas</a>
           <a routerLink="/categories" routerLinkActive="active">Categorias</a>
-          <a routerLink="/accounts" routerLinkActive="active">Contas</a>
           <a routerLink="/cards" routerLinkActive="active">Cartões</a>
+          <a
+            routerLink="/unimed"
+            routerLinkActive="active"
+            class="nav-unimed"
+            [class.nav-unimed-pending]="unimed.currentPending()"
+          >
+            Unimed
+            @if (unimed.currentPending()) {
+              <span class="pending-pill">Pendente</span>
+            }
+          </a>
+          <a routerLink="/configuracoes" routerLinkActive="active">Configurações</a>
         </nav>
 
         <button type="button" class="logout" (click)="logout()">Sair</button>
@@ -98,6 +109,10 @@ import { AuthApi } from '../core/api/auth.api';
 
     nav a {
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
       text-decoration: none;
       padding: 0.65rem 0.85rem;
       border-radius: var(--radius-sm);
@@ -130,6 +145,50 @@ import { AuthApi } from '../core/api/auth.api';
       width: 3px;
       border-radius: 999px;
       background: linear-gradient(180deg, var(--teal), var(--amber));
+    }
+
+    nav a.nav-unimed-pending {
+      background: rgba(198, 40, 40, 0.12);
+      color: var(--danger);
+    }
+
+    nav a.nav-unimed-pending:hover,
+    nav a.nav-unimed-pending.active {
+      background: rgba(198, 40, 40, 0.18);
+      color: var(--danger);
+    }
+
+    nav a.nav-unimed-pending.active::before {
+      background: var(--danger);
+    }
+
+    .pending-pill {
+      flex-shrink: 0;
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      animation: pendingPulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pendingPulse {
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(198, 40, 40, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(198, 40, 40, 0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pending-pill {
+        animation: none;
+      }
     }
 
     .logout {
@@ -179,11 +238,16 @@ import { AuthApi } from '../core/api/auth.api';
     }
   `,
 })
-export class ShellLayoutComponent {
+export class ShellLayoutComponent implements OnInit {
   constructor(
     private readonly authApi: AuthApi,
     private readonly router: Router,
+    readonly unimed: UnimedReminderStore,
   ) {}
+
+  ngOnInit(): void {
+    void this.unimed.ensureAndLoad();
+  }
 
   async logout(): Promise<void> {
     await this.authApi.logout();

@@ -5,10 +5,16 @@ import { DomainError } from '../domain/errors';
 import { CURRENT_SCHEMA_VERSION } from '../db/migrations/index';
 import type { BackupConfig, BackupConfigStore } from './backup-config-store';
 import { buildBackupFileName } from './backup-filename';
+import {
+  clearRestoreMarker,
+  removeWalSidecars,
+  writeRestoreMarker,
+} from './restore-recovery';
 import { inspectSqliteFile, isSqliteHeader } from './sqlite-file-validator';
 
 export interface BackupServiceOptions {
   dbPath: string;
+  fallbackBackupFolder: string;
 }
 
 export interface BackupCreateResult {
@@ -18,6 +24,7 @@ export interface BackupCreateResult {
 
 export class BackupService {
   private readonly dbPath: string;
+  private readonly fallbackBackupFolder: string;
 
   constructor(
     private readonly gateway: DatabaseGateway,
@@ -25,6 +32,7 @@ export class BackupService {
     opts: BackupServiceOptions,
   ) {
     this.dbPath = opts.dbPath;
+    this.fallbackBackupFolder = opts.fallbackBackupFolder;
   }
 
   getStatus(): BackupConfig {
@@ -92,6 +100,40 @@ export class BackupService {
     }
 
     return { userVersion };
+  }
+
+  async restore(filePath: string): Promise<void> {
+    this.validateRestoreFile(filePath);
+
+    const folder = this.configStore.get().backupFolderPath ?? this.fallbackBackupFolder;
+    fs.mkdirSync(folder, { recursive: true });
+    const now = new Date();
+    const safetyPath = path.join(folder, buildBackupFileName('pre-restore', now));
+    await this.gateway.getDb().backup(safetyPath);
+
+    writeRestoreMarker(this.dbPath, safetyPath);
+
+    try {
+      this.gateway.close();
+      removeWalSidecars(this.dbPath);
+      fs.copyFileSync(filePath, this.dbPath);
+      this.gateway.open(this.dbPath);
+      this.gateway.migrate();
+    } catch {
+      this.gateway.close();
+      removeWalSidecars(this.dbPath);
+      fs.copyFileSync(safetyPath, this.dbPath);
+      this.gateway.open(this.dbPath);
+      this.gateway.migrate();
+      clearRestoreMarker(this.dbPath);
+      throw new DomainError(
+        'RESTORE_FAILED',
+        'Falha ao restaurar o backup; a base de dados original foi mantida',
+      );
+    }
+
+    clearRestoreMarker(this.dbPath);
+    this.configStore.setLastBackupAt(now.toISOString());
   }
 
   private assertFolderWritable(folderPath: string): void {

@@ -1,58 +1,38 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import type { Card } from '../../../../shared/models';
 import { CardsApi } from '../../core/api/cards.api';
+import { CardFormModalComponent } from './card-form-modal.component';
 
 @Component({
   selector: 'app-cards-page',
   standalone: true,
-  imports: [FormsModule],
+  imports: [CardFormModalComponent],
   template: `
     <section class="page">
-      <h2>Cartões</h2>
+      <header class="page-head">
+        <h2>Cartões</h2>
+        <button type="button" class="primary" (click)="openCreate()">Novo Cartão</button>
+      </header>
 
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
 
-      <form class="form" (ngSubmit)="save()">
-        <label>
-          Nome
-          <input name="name" [(ngModel)]="name" required />
-        </label>
-        <label>
-          Limite da fatura
-          <input name="invoiceLimit" type="number" step="0.01" [(ngModel)]="invoiceLimit" required />
-        </label>
-        <label>
-          Dia de vencimento
-          <input name="dueDay" type="number" min="1" max="31" [(ngModel)]="dueDay" required />
-        </label>
-        <label>
-          Dia de virada
-          <input name="closingDay" type="number" min="1" max="31" [(ngModel)]="closingDay" required />
-        </label>
-        <div class="actions">
-          <button type="submit">{{ editingId ? 'Salvar' : 'Criar' }}</button>
-          @if (editingId) {
-            <button type="button" (click)="cancelEdit()">Cancelar</button>
-          }
-        </div>
-      </form>
-
       <ul class="list">
         @for (card of items(); track card.id) {
-          <li>
+          <li class="clickable" (click)="openEdit(card)">
             <div class="info">
-              <strong>{{ card.name }}</strong>
+              <strong [style.color]="card.color || null">{{ card.name }}</strong>
               <span>Limite: {{ formatMoney(card.invoiceLimit) }}</span>
               <span>Vencimento: dia {{ card.dueDay }}</span>
               <span>Virada: dia {{ card.closingDay }}</span>
               <span>Gasto no ciclo: {{ formatMoney(card.spentAmount) }}</span>
             </div>
             <div class="row-actions">
-              <button type="button" (click)="startEdit(card)">Editar</button>
-              <button type="button" (click)="remove(card)">Excluir</button>
+              <button type="button" (click)="openEdit(card); $event.stopPropagation()">
+                Editar
+              </button>
+              <button type="button" (click)="remove(card, $event)">Excluir</button>
             </div>
           </li>
         } @empty {
@@ -60,20 +40,39 @@ import { CardsApi } from '../../core/api/cards.api';
         }
       </ul>
     </section>
+
+    @if (modalOpen()) {
+      <app-card-form-modal
+        [card]="editingCard()"
+        (closed)="closeModal()"
+        (saved)="onSaved()"
+      />
+    }
   `,
   styles: `
-    /* inherits global .page / .form / .list */
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .page-head h2 {
+      margin: 0;
+    }
+    .list .clickable {
+      cursor: pointer;
+    }
+    .list .clickable:hover {
+      background: rgba(15, 124, 120, 0.06);
+    }
   `,
 })
 export class CardsPageComponent implements OnInit {
   readonly items = signal<Card[]>([]);
   readonly error = signal<string | null>(null);
-
-  name = '';
-  invoiceLimit = 0;
-  dueDay = 10;
-  closingDay = 1;
-  editingId: string | null = null;
+  readonly modalOpen = signal(false);
+  readonly editingCard = signal<Card | null>(null);
 
   constructor(private readonly api: CardsApi) {}
 
@@ -95,53 +94,39 @@ export class CardsPageComponent implements OnInit {
     this.items.set(result.data);
   }
 
-  startEdit(card: Card): void {
-    this.editingId = card.id;
-    this.name = card.name;
-    this.invoiceLimit = card.invoiceLimit;
-    this.dueDay = card.dueDay;
-    this.closingDay = card.closingDay;
+  openCreate(): void {
+    this.editingCard.set(null);
+    this.modalOpen.set(true);
   }
 
-  cancelEdit(): void {
-    this.editingId = null;
-    this.name = '';
-    this.invoiceLimit = 0;
-    this.dueDay = 10;
-    this.closingDay = 1;
+  openEdit(card: Card): void {
+    this.editingCard.set(card);
+    this.modalOpen.set(true);
   }
 
-  async save(): Promise<void> {
-    this.error.set(null);
-    const payload = {
-      name: this.name.trim(),
-      invoiceLimit: Number(this.invoiceLimit),
-      dueDay: Number(this.dueDay),
-      closingDay: Number(this.closingDay),
-    };
+  closeModal(): void {
+    this.modalOpen.set(false);
+    this.editingCard.set(null);
+  }
 
-    const result = this.editingId
-      ? await this.api.update(this.editingId, payload)
-      : await this.api.create(payload);
-
-    if (!result.ok) {
-      this.error.set(result.error.message);
-      return;
-    }
-
-    this.cancelEdit();
+  async onSaved(): Promise<void> {
+    this.closeModal();
     await this.refresh();
   }
 
-  async remove(card: Card): Promise<void> {
+  async remove(card: Card, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (!window.confirm(`Excluir o cartão "${card.name}"?`)) {
+      return;
+    }
     this.error.set(null);
     const result = await this.api.delete(card.id);
     if (!result.ok) {
       this.error.set(result.error.message);
       return;
     }
-    if (this.editingId === card.id) {
-      this.cancelEdit();
+    if (this.editingCard()?.id === card.id) {
+      this.closeModal();
     }
     await this.refresh();
   }

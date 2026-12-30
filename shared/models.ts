@@ -9,26 +9,6 @@ export interface Category {
   deletedAt: string | null;
 }
 
-export interface Account {
-  id: string;
-  name: string;
-  balance: number;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-}
-
-export interface LedgerEntry {
-  id: string;
-  accountId: string;
-  expenseId: string | null;
-  invoiceId: string | null;
-  description: string;
-  amount: number;
-  entryDate: string;
-  direction: 'in' | 'out';
-}
-
 export interface Card {
   id: string;
   name: string;
@@ -36,6 +16,7 @@ export interface Card {
   dueDay: number;
   closingDay: number;
   spentAmount: number;
+  color: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -53,9 +34,9 @@ export interface Expense {
   paid: boolean;
   type: ExpenseType;
   cardId: string | null;
-  accountId: string | null;
   recurrenceRule: string | null;
   parentExpenseId: string | null;
+  rowColor: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -80,7 +61,6 @@ export interface CardInvoice {
   total: number;
   paid: boolean;
   paidAt: string | null;
-  accountId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,6 +68,7 @@ export interface CardInvoice {
 export interface CardStatement {
   cardId: string;
   cardName: string;
+  cardColor: string | null;
   yearMonth: string;
   dueDate: string;
   invoiceTotal: number;
@@ -96,9 +77,54 @@ export interface CardStatement {
   invoice: CardInvoice | null;
 }
 
+/** One valid CSV line, already resolved against the categories table. */
+export interface InvoiceImportRow {
+  line: number;
+  date: string;
+  description: string;
+  /** Category text exactly as informed in the CSV. */
+  categoryInformed: string;
+  /** Category that will be used (matched, or OUTROS when unknown). */
+  categoryName: string;
+  categoryColor: string | null;
+  /** True when the CSV category does not exist and was replaced by OUTROS. */
+  fellBackToOthers: boolean;
+  amount: number;
+}
+
+export interface InvoiceImportError {
+  /** 1-based CSV line (header = line 1); 0 for file-level errors. */
+  line: number;
+  message: string;
+}
+
+export interface InvoiceImportPreview {
+  cardId: string;
+  cardName: string;
+  yearMonth: string;
+  periodStart: string;
+  periodEnd: string;
+  rows: InvoiceImportRow[];
+  errors: InvoiceImportError[];
+  csvTotal: number;
+  /** Existing records of this invoice that will be deleted on commit. */
+  willDeleteCount: number;
+  willDeleteTotal: number;
+  /** Recurring templates dated inside the period; they are preserved. */
+  keptCount: number;
+  keptTotal: number;
+  /** invoice total after commit = csvTotal + keptTotal */
+  finalTotal: number;
+  /** True when OUTROS does not exist yet and will be created on commit. */
+  willCreateOthersCategory: boolean;
+  invoicePaid: boolean;
+  canCommit: boolean;
+}
+
 export interface CardGroup {
   cardId: string;
   cardName: string;
+  cardColor: string | null;
   invoiceTotal: number;
   expenseCount: number;
   invoicePaid: boolean;
@@ -112,6 +138,8 @@ export interface SimpleExpenseRow {
   amount: number;
   paid: boolean;
   date: string;
+  categoryId: string;
+  recurring: boolean;
   alertSeverity?: 'warning' | 'critical';
 }
 
@@ -133,6 +161,7 @@ export interface MonthSummary {
   spendingLimit: number;
   income: number;
   remainingToSpend: number;
+  monthSurplus: number;
   alerts: MonthAlert[];
   cardGroups: CardGroup[];
   simpleExpenses: SimpleExpenseRow[];
@@ -147,4 +176,23 @@ export interface DashboardCategoryTotal {
   categoryId: string;
   name: string;
   total: number;
+}
+
+export interface DashboardCategoryExpense {
+  id: string;
+  description: string;
+  amount: number;
+  date: string;
+  cardId: string | null;
+}
+
+export type UnimedReceiptStatus = 'pending' | 'informed' | 'not_informed';
+
+export interface UnimedReceiptReport {
+  id: string;
+  yearMonth: string;
+  status: UnimedReceiptStatus;
+  informedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

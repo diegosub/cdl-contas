@@ -1,4 +1,4 @@
-import type { DashboardCategoryTotal, DashboardMonthTotal } from '../../../shared/models';
+import type { DashboardCategoryExpense, DashboardCategoryTotal, DashboardMonthTotal } from '../../../shared/models';
 import { DomainError } from '../domain/errors';
 import {
   belongsToYearMonth,
@@ -14,17 +14,19 @@ function assertYearMonth(yearMonth: string): void {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(yearMonth)) {
     throw new DomainError(
       'VALIDATION_YEAR_MONTH',
-      `yearMonth must be YYYY-MM, got: ${yearMonth}`,
+      `yearMonth deve estar no formato AAAA-MM, recebido: ${yearMonth}`,
     );
   }
 }
 
 type ExpenseRow = {
+  id: string;
   type: 'simple' | 'card';
   date: string;
   amount: number;
   cardId: string | null;
   categoryId: string;
+  description: string;
 };
 
 type CategoryNameRow = {
@@ -71,6 +73,32 @@ export class DashboardService {
     }
     rows.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     return rows;
+  }
+
+  expensesByCategory(yearMonth: string, categoryId: string): DashboardCategoryExpense[] {
+    assertYearMonth(yearMonth);
+    const cardsById = this.cardsById();
+    const rows = this.db
+      .getDb()
+      .prepare(
+        `SELECT id, type, date, amount, cardId, categoryId, description
+         FROM expenses
+         WHERE categoryId = ?
+           AND NOT (recurring = 1 AND parentExpenseId IS NULL)`,
+      )
+      .all(categoryId) as ExpenseRow[];
+
+    const filtered = rows
+      .filter((e) => belongsToYearMonth(e, yearMonth, cardsById))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    return filtered.map((e) => ({
+      id: e.id,
+      description: e.description,
+      amount: e.amount,
+      date: e.date,
+      cardId: e.cardId,
+    }));
   }
 
   private loadExpenses(): AttributableExpense[] {

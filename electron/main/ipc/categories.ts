@@ -10,7 +10,7 @@ import type { CategoryService } from '../services/category.service';
 
 function requireAuth(auth: AuthService): string | null {
   if (!auth.isAuthenticated()) {
-    return 'Authentication required';
+    return 'Autenticação necessária';
   }
   return null;
 }
@@ -22,7 +22,7 @@ export function registerCategoriesIpc(auth: AuthService, categories: CategorySer
     try {
       return ok(categories.list());
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'List categories failed';
+      const message = err instanceof Error ? err.message : 'Falha ao listar categorias';
       return fail('CATEGORIES_ERROR', message);
     }
   });
@@ -33,7 +33,7 @@ export function registerCategoriesIpc(auth: AuthService, categories: CategorySer
     try {
       return ok(categories.create(input));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Create category failed';
+      const message = err instanceof Error ? err.message : 'Falha ao criar categoria';
       return fail('CATEGORIES_ERROR', message);
     }
   });
@@ -46,7 +46,7 @@ export function registerCategoriesIpc(auth: AuthService, categories: CategorySer
       try {
         return ok(categories.update(id, input));
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Update category failed';
+        const message = err instanceof Error ? err.message : 'Falha ao atualizar categoria';
         return fail('CATEGORIES_ERROR', message);
       }
     },
@@ -59,7 +59,7 @@ export function registerCategoriesIpc(auth: AuthService, categories: CategorySer
       categories.delete(id);
       return ok(undefined);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Delete category failed';
+      const message = err instanceof Error ? err.message : 'Falha ao excluir categoria';
       return fail('CATEGORIES_ERROR', message);
     }
   });

@@ -1,12 +1,14 @@
 import { Injectable } from '@angular/core';
 import type {
   CardCreateInput,
+  CardImportInvoiceInput,
   CardPayInvoiceInput,
+  CardReorderExpensesInput,
   CardStatementInput,
   CardUnpayInvoiceInput,
   CardUpdateInput,
 } from '../../../../shared/ipc/contracts';
-import type { Card, CardInvoice, CardStatement } from '../../../../shared/models';
+import type { Card, CardInvoice, CardStatement, InvoiceImportPreview } from '../../../../shared/models';
 import type { IpcResult } from '../../../../shared/ipc/result';
 
 @Injectable({ providedIn: 'root' })
@@ -37,5 +39,17 @@ export class CardsApi {
 
   unpayInvoice(input: CardUnpayInvoiceInput): Promise<IpcResult<CardInvoice | void>> {
     return window.syscongApi.cards.unpayInvoice(input);
+  }
+
+  reorderExpenses(input: CardReorderExpensesInput): Promise<IpcResult<CardStatement>> {
+    return window.syscongApi.cards.reorderExpenses(input);
+  }
+
+  importInvoicePreview(input: CardImportInvoiceInput): Promise<IpcResult<InvoiceImportPreview>> {
+    return window.syscongApi.cards.importInvoicePreview(input);
+  }
+
+  importInvoiceCommit(input: CardImportInvoiceInput): Promise<IpcResult<CardStatement>> {
+    return window.syscongApi.cards.importInvoiceCommit(input);
   }
 }

@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DatabaseGateway } from '../db/database-gateway';
-import { AccountService } from './account.service';
 import { CardService } from './card.service';
 import { CategoryService } from './category.service';
 import { DashboardService } from './dashboard.service';
@@ -12,7 +11,6 @@ import { ExpenseService } from './expense.service';
 describe('DashboardService', () => {
   let dbPath: string;
   let gateway: DatabaseGateway;
-  let accounts: AccountService;
   let cards: CardService;
   let categories: CategoryService;
   let expenses: ExpenseService;
@@ -23,10 +21,9 @@ describe('DashboardService', () => {
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
-    accounts = new AccountService(gateway);
-    cards = new CardService(gateway, accounts);
     categories = new CategoryService(gateway);
-    expenses = new ExpenseService(gateway, accounts, cards);
+    cards = new CardService(gateway, categories);
+    expenses = new ExpenseService(gateway, cards);
     dashboard = new DashboardService(gateway, cards);
   });
 
@@ -54,7 +51,6 @@ describe('DashboardService', () => {
 
   it('lastSixMonths includes zero months in the series', () => {
     const category = categories.create({ name: 'Só um' });
-    const account = accounts.create({ name: 'Corrente', balance: 500 });
     expenses.create({
       date: '2026-07-10',
       categoryId: category.id,
@@ -63,7 +59,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
 
     const points = dashboard.lastSixMonths(new Date(Date.UTC(2026, 6, 15, 12)));
@@ -76,7 +71,6 @@ describe('DashboardService', () => {
 
   it('lastSixMonths sums simple (calendar) and card (invoice window) attribution', () => {
     const category = categories.create({ name: 'Geral' });
-    const account = accounts.create({ name: 'Corrente', balance: 500 });
     const card = cards.create({
       name: 'Nubank',
       invoiceLimit: 3000,
@@ -92,7 +86,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
     // Jun 15 → July invoice window (closingDay 10)
     expenses.create({
@@ -114,7 +107,6 @@ describe('DashboardService', () => {
     const catA = categories.create({ name: 'Alimentação' });
     const catB = categories.create({ name: 'Transporte' });
     const catC = categories.create({ name: 'Lazer' });
-    const account = accounts.create({ name: 'Corrente', balance: 1000 });
 
     expenses.create({
       date: '2026-07-01',
@@ -124,7 +116,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
     expenses.create({
       date: '2026-07-02',
@@ -134,7 +125,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
     expenses.create({
       date: '2026-07-03',
@@ -144,7 +134,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
 
     const ranking = dashboard.categoriesByMonth('2026-07');
@@ -156,7 +145,6 @@ describe('DashboardService', () => {
   it('categoriesByMonth includes card expenses with same attribution as month detail', () => {
     const catSimple = categories.create({ name: 'Casa' });
     const catCard = categories.create({ name: 'Cartão' });
-    const account = accounts.create({ name: 'Corrente', balance: 500 });
     const card = cards.create({
       name: 'Nubank',
       invoiceLimit: 3000,
@@ -172,7 +160,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
     // Jun 15 → July invoice window (closingDay 10)
     expenses.create({
@@ -204,7 +191,6 @@ describe('DashboardService', () => {
 
   it('categoriesByMonth resolves soft-deleted category names', () => {
     const cat = categories.create({ name: 'Excluída' });
-    const account = accounts.create({ name: 'Corrente', balance: 500 });
     expenses.create({
       date: '2026-07-08',
       categoryId: cat.id,
@@ -213,7 +199,6 @@ describe('DashboardService', () => {
       recurring: false,
       paid: false,
       type: 'simple',
-      accountId: account.id,
     });
     categories.delete(cat.id);
 
@@ -224,5 +209,67 @@ describe('DashboardService', () => {
       name: 'Excluída',
       total: 45,
     });
+  });
+
+  it('expensesByCategory returns month-attributed expenses ordered by date DESC', () => {
+    const cat = categories.create({ name: 'Alimentação' });
+    const card = cards.create({
+      name: 'Nubank',
+      invoiceLimit: 3000,
+      dueDay: 15,
+      closingDay: 10,
+    });
+
+    expenses.create({
+      date: '2026-07-05',
+      categoryId: cat.id,
+      description: 'Mercado',
+      amount: 80,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+    });
+    expenses.create({
+      date: '2026-06-01',
+      categoryId: cat.id,
+      description: 'Fora do mês',
+      amount: 999,
+      recurring: false,
+      paid: false,
+      type: 'simple',
+    });
+    expenses.create({
+      date: '2026-06-15',
+      categoryId: cat.id,
+      description: 'Card julho',
+      amount: 60,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+    expenses.create({
+      date: '2026-07-20',
+      categoryId: cat.id,
+      description: 'Card próximo ciclo',
+      amount: 99,
+      recurring: false,
+      paid: false,
+      type: 'card',
+      cardId: card.id,
+    });
+    expenses.create({
+      date: '2026-07-01',
+      categoryId: cat.id,
+      description: 'Template recorrente',
+      amount: 500,
+      recurring: true,
+      paid: false,
+      type: 'simple',
+    });
+
+    const items = dashboard.expensesByCategory('2026-07', cat.id);
+    expect(items.map((i) => i.description)).toEqual(['Mercado', 'Card julho']);
+    expect(items.map((i) => i.amount)).toEqual([80, 60]);
   });
 });

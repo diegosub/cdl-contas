@@ -2,6 +2,11 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Category } from '../../../shared/models';
 import type { CategoryCreateInput, CategoryUpdateInput } from '../../../shared/ipc/contracts';
 import type { DatabaseGateway } from '../db/database-gateway';
+import { normalizeCategoryKey } from '../domain/category-name';
+import { DomainError } from '../domain/errors';
+
+const OTHERS_CATEGORY_NAME = 'OUTROS';
+const OTHERS_DEFAULT_COLOR = '#757575';
 
 type CategoryRow = {
   id: string;
@@ -75,7 +80,7 @@ export class CategoryService {
   update(id: string, input: CategoryUpdateInput): Category {
     const existing = this.getById(id);
     if (!existing) {
-      throw new Error(`Category not found: ${id}`);
+      throw new DomainError('CATEGORY_NOT_FOUND', `Categoria não encontrada: ${id}`);
     }
     const name = input.name ?? existing.name;
     const color = input.color !== undefined ? input.color : existing.color;
@@ -89,10 +94,31 @@ export class CategoryService {
     return this.getById(id)!;
   }
 
+  findByLooseName(name: string): Category | null {
+    const key = normalizeCategoryKey(name);
+    if (!key) return null;
+    for (const cat of this.list()) {
+      if (normalizeCategoryKey(cat.name) === key) return cat;
+    }
+    return null;
+  }
+
+  findOthersCategory(): Category | null {
+    return this.findByLooseName(OTHERS_CATEGORY_NAME);
+  }
+
+  /** Creates OUTROS with default gray when missing. */
+  ensureOthersCategory(): { category: Category; created: boolean } {
+    const existing = this.findOthersCategory();
+    if (existing) return { category: existing, created: false };
+    const created = this.create({ name: OTHERS_CATEGORY_NAME, color: OTHERS_DEFAULT_COLOR });
+    return { category: created, created: true };
+  }
+
   delete(id: string): void {
     const existing = this.getById(id);
     if (!existing) {
-      throw new Error(`Category not found: ${id}`);
+      throw new DomainError('CATEGORY_NOT_FOUND', `Categoria não encontrada: ${id}`);
     }
     const now = new Date().toISOString();
     this.db
