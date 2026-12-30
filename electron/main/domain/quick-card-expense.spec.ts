@@ -22,6 +22,46 @@ import {
 } from '../../../shared/quick-card-expense';
 
 describe('quick card expense', () => {
+  it('CTRL-01 builds a card expense with amount 10.5 from 10,50', () => {
+    expect(
+      buildCreateInput(
+        { categoryId: 'cat-1', description: 'Compra', amount: '10,50' },
+        'card-1',
+        '2026-12',
+      ).amount,
+    ).toBe(10.5);
+  });
+
+  it('CTRL-02 builds a card expense with amount 10.5 from 10.50', () => {
+    expect(
+      buildCreateInput(
+        { categoryId: 'cat-1', description: 'Compra', amount: '10.50' },
+        'card-1',
+        '2026-12',
+      ).amount,
+    ).toBe(10.5);
+  });
+
+  it('CTRL-03 builds a card expense with amount 10.5 from 10,5', () => {
+    expect(
+      buildCreateInput(
+        { categoryId: 'cat-1', description: 'Compra', amount: '10,5' },
+        'card-1',
+        '2026-12',
+      ).amount,
+    ).toBe(10.5);
+  });
+
+  it('CTRL-04 builds a card expense with amount 10 from 10', () => {
+    expect(
+      buildCreateInput(
+        { categoryId: 'cat-1', description: 'Compra', amount: '10' },
+        'card-1',
+        '2026-12',
+      ).amount,
+    ).toBe(10);
+  });
+
   function createServices() {
     const dbPath = path.join(os.tmpdir(), `scong-quick-card-${Date.now()}-${Math.random()}.sqlite`);
     const gateway = new DatabaseGateway();

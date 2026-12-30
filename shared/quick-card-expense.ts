@@ -1,4 +1,5 @@
 import type { ExpenseCreateInput } from './ipc/contracts';
+import { parseExpenseAmount } from './expense-amount';
 
 export type QuickLineDraft = {
   categoryId: string;
@@ -35,8 +36,8 @@ export function isComplete(draft: QuickLineDraft): boolean {
 export function missingMessage(draft: QuickLineDraft): string | null {
   if (!draft.categoryId) return 'Informe a categoria';
   if (!draft.description.trim()) return 'Informe a descrição';
-  const amount = Number(draft.amount.trim());
-  if (!draft.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
+  const amount = parseExpenseAmount(draft.amount);
+  if (amount === null || amount <= 0) {
     return 'Informe um valor maior que zero';
   }
   return null;
@@ -59,7 +60,7 @@ export function buildCreateInput(
     yearMonth,
     categoryId: draft.categoryId,
     description: draft.description.trim(),
-    amount: Number(draft.amount.trim()),
+    amount: parseExpenseAmount(draft.amount)!,
     recurring: false,
     paid: false,
     rowColor: null,

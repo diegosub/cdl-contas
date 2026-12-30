@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { parseExpenseAmount } from '../../../shared/expense-amount';
+
+describe('expense amount', () => {
+  it('CTRL-01 parses 10,50 as 10.5', () => {
+    expect(parseExpenseAmount('10,50')).toBe(10.5);
+  });
+
+  it('CTRL-02 parses 10.50 as 10.5', () => {
+    expect(parseExpenseAmount('10.50')).toBe(10.5);
+  });
+
+  it('CTRL-03 parses 10,5 as 10.5', () => {
+    expect(parseExpenseAmount('10,5')).toBe(10.5);
+  });
+
+  it('CTRL-04 parses 10 as 10', () => {
+    expect(parseExpenseAmount('10')).toBe(10);
+  });
+});
