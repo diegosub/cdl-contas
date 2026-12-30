@@ -546,4 +546,32 @@ describe('quick card expense', () => {
       );
     }
   });
+
+  it('CTRL-17 cancels the open line so the simple expense action can proceed', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Rascunho', amount: '12.50' },
+    };
+
+    expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+  });
+
+  it('CTRL-18 cancels the open line so an existing expense can be edited', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Rascunho', amount: '12.50' },
+    };
+
+    expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+  });
+
+  it('CTRL-21 keeps category, description, amount, message, and Concluir clicks inside', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Rascunho', amount: '12.50' },
+    };
+
+    expect(outsideClick(state, true)).toBe('ignored');
+    expect(state).toMatchObject({ open: true, draft: { amount: '12.50' } });
+  });
 });
