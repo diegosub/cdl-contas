@@ -14,7 +14,7 @@
 - [x] **S3** Recusar rascunho incompleto e falha de gravação - QEXP-09, QEXP-10, QEXP-11, QEXP-12
 - [x] **S4** Concluir vazio ou completo, e ignorar gravação duplicada - QEXP-13, QEXP-14, QEXP-15, QEXP-16
 - [x] **S5** Concluir parcial e travar cartão, mês e CSV - QEXP-17, QEXP-18, QEXP-19, QEXP-20
-- [ ] **S6** Totais, fatura paga e só os três campos da linha - QEXP-07, QEXP-21, QEXP-23
+- [x] **S6** Totais, fatura paga e só os três campos da linha - QEXP-07, QEXP-21, QEXP-23
   Where: `electron/main/domain/quick-card-expense.spec.ts` também afirma fatura e resumo do mês via `ExpenseService`, `CardService` e `MonthSummaryService`
 
 ## Checks

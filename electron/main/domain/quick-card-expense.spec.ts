@@ -1,4 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseGateway } from '../db/database-gateway';
+import { CardService } from '../services/card.service';
+import { CategoryService } from '../services/category.service';
+import { ExpenseService } from '../services/expense.service';
+import { MonthSummaryService } from '../services/month-summary.service';
+import { SettingsService } from '../services/settings.service';
 import {
   afterConcludeSave,
   afterEnterSave,
@@ -13,6 +22,39 @@ import {
 } from '../../../shared/quick-card-expense';
 
 describe('quick card expense', () => {
+  function createServices() {
+    const dbPath = path.join(os.tmpdir(), `scong-quick-card-${Date.now()}-${Math.random()}.sqlite`);
+    const gateway = new DatabaseGateway();
+    gateway.open(dbPath);
+    gateway.migrate();
+
+    const categories = new CategoryService(gateway);
+    const cards = new CardService(gateway, categories);
+    const expenses = new ExpenseService(gateway, cards);
+    const monthSummary = new MonthSummaryService(
+      gateway,
+      expenses,
+      cards,
+      new SettingsService(gateway),
+    );
+
+    return {
+      dbPath,
+      gateway,
+      categories,
+      cards,
+      expenses,
+      monthSummary,
+      close() {
+        gateway.close();
+        for (const suffix of ['', '-wal', '-shm']) {
+          const filePath = dbPath + suffix;
+          if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+        }
+      },
+    };
+  }
+
   it('QEXP-01 opens an empty line and focuses description', () => {
     expect(openLine()).toEqual({
       open: true,
@@ -176,5 +218,96 @@ describe('quick card expense', () => {
 
   it('QEXP-20 blocks opening CSV while the line is open', () => {
     expect(contextChange(openLine()).allowed).toBe(false);
+  });
+
+  it('QEXP-07 updates the invoice total and month indicators after Enter creates a card expense', () => {
+    const services = createServices();
+    try {
+      const category = services.categories.create({ name: 'Mercado' });
+      const card = services.cards.create({
+        name: 'Nubank',
+        invoiceLimit: 5000,
+        dueDay: 15,
+        closingDay: 10,
+      });
+      const yearMonth = '2026-07';
+      const initialStatement = services.cards.getStatement({ cardId: card.id, yearMonth });
+      const initialSummary = services.monthSummary.get(yearMonth);
+      const input = buildCreateInput(
+        { categoryId: category.id, description: 'Compra rápida', amount: '42.50' },
+        card.id,
+        yearMonth,
+      );
+
+      const created = services.expenses.create(input);
+      const statement = services.cards.getStatement({ cardId: card.id, yearMonth });
+      const summary = services.monthSummary.get(yearMonth);
+
+      expect(created).toMatchObject({ type: 'card', cardId: card.id, amount: 42.5 });
+      expect(statement.invoiceTotal).toBe(initialStatement.invoiceTotal + 42.5);
+      expect(statement.expenses.some((expense) => expense.id === created.id)).toBe(true);
+      const cardGroup = summary.cardGroups.find((group) => group.cardId === card.id);
+      const initialCardGroup = initialSummary.cardGroups.find((group) => group.cardId === card.id);
+      expect(cardGroup?.invoiceTotal).toBe((initialCardGroup?.invoiceTotal ?? 0) + 42.5);
+      expect(summary.totalPending).toBe(initialSummary.totalPending + 42.5);
+      expect(summary.totalExpenses).toBe(initialSummary.totalExpenses + 42.5);
+    } finally {
+      services.close();
+    }
+  });
+
+  it('QEXP-21 allows Enter creation after payment and increases the paid invoice total', () => {
+    const services = createServices();
+    try {
+      const category = services.categories.create({ name: 'Mercado' });
+      const card = services.cards.create({
+        name: 'Nubank',
+        invoiceLimit: 5000,
+        dueDay: 15,
+        closingDay: 10,
+      });
+      const yearMonth = '2026-07';
+      const first = services.expenses.create({
+        yearMonth,
+        categoryId: category.id,
+        description: 'Compra inicial',
+        amount: 30,
+        recurring: false,
+        paid: false,
+        type: 'card',
+        cardId: card.id,
+        rowColor: null,
+      });
+      const paidInvoice = services.cards.payInvoice({ cardId: card.id, yearMonth });
+      const input = buildCreateInput(
+        { categoryId: category.id, description: 'Compra após pagar', amount: '18.75' },
+        card.id,
+        yearMonth,
+      );
+
+      const created = services.expenses.create(input);
+      const statement = services.cards.getStatement({ cardId: card.id, yearMonth });
+      const summary = services.monthSummary.get(yearMonth);
+
+      expect(first.amount).toBe(30);
+      expect(paidInvoice.paid).toBe(true);
+      expect(created).toMatchObject({ type: 'card', cardId: card.id, amount: 18.75, paid: false });
+      expect(statement.invoicePaid).toBe(true);
+      expect(statement.invoiceTotal).toBe(paidInvoice.total + 18.75);
+      expect(statement.expenses.some((expense) => expense.id === created.id)).toBe(true);
+      const cardGroup = summary.cardGroups.find((group) => group.cardId === card.id);
+      expect(cardGroup).toMatchObject({ invoicePaid: true, invoiceTotal: paidInvoice.total + 18.75 });
+      expect(summary.totalPaid).toBe(paidInvoice.total + 18.75);
+      expect(summary.totalPending).toBe(0);
+    } finally {
+      services.close();
+    }
+  });
+
+  it('QEXP-23 exposes only category, description, and amount in the visible line draft', () => {
+    const line = openLine();
+
+    expect(Object.keys(line.draft).sort()).toEqual(['amount', 'categoryId', 'description']);
+    expect(line.draft).toEqual({ categoryId: '', description: '', amount: '' });
   });
 });
