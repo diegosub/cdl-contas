@@ -14,7 +14,7 @@
 - [x] **S3** Gravar na nova despesa simples o valor com ponto ou vírgula - CTRL-05, CTRL-06, CTRL-09, CTRL-10
   Where: `src/app/features/month/expense-create-modal.component.ts`, `electron/main/domain/expense-amount.spec.ts`
 - [x] **S4** Recusar na nova despesa simples o valor fora da gramática - CTRL-08
-- [ ] **S5** Cancelar a linha no clique fora, sem gravar e sem apagar o que já existe - CTRL-11, CTRL-12, CTRL-19, CTRL-20
+- [x] **S5** Cancelar a linha no clique fora, sem gravar e sem apagar o que já existe - CTRL-11, CTRL-12, CTRL-19, CTRL-20
   Where: `shared/quick-card-expense.ts`, `src/app/features/month/month-page.component.ts`, `electron/main/domain/quick-card-expense.spec.ts`
   Gate also runs: `npx vitest run electron/main/domain/quick-card-expense.spec.ts`
 - [ ] **S6** Deixar cartão, mês, CSV, pagar e estornar seguirem depois do cancelamento - CTRL-13, CTRL-14, CTRL-15, CTRL-16

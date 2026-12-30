@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
@@ -18,6 +18,7 @@ import {
   contextChange,
   missingMessage,
   openLine,
+  outsideClick,
   saveFailed,
   type QuickLineDraft,
   type QuickLineState,
@@ -274,7 +275,12 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
                           + Despesa
                         </button>
                       } @else {
-                        <button type="button" class="add-card" (click)="concludeQuickLine()">
+                        <button
+                          type="button"
+                          class="add-card"
+                          data-quick-line-conclude
+                          (click)="concludeQuickLine()"
+                        >
                           Concluir
                         </button>
                       }
@@ -313,7 +319,9 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
                     />
                   </div>
                   @if (quickLine().message) {
-                    <p class="error" role="alert">{{ quickLine().message }}</p>
+                    <p class="error quick-expense-line-error" role="alert">
+                      {{ quickLine().message }}
+                    </p>
                   }
                 }
 
@@ -956,7 +964,7 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
     }
   `,
 })
-export class MonthPageComponent implements OnInit {
+export class MonthPageComponent implements OnInit, OnDestroy {
   readonly yearMonth = signal(currentYearMonth());
   readonly summary = signal<MonthSummary | null>(null);
   readonly error = signal<string | null>(null);
@@ -978,6 +986,17 @@ export class MonthPageComponent implements OnInit {
   spendingLimit = 0;
   income = 0;
 
+  private readonly documentClickListener = (event: MouseEvent): void => {
+    const target = event.target;
+    const inside =
+      target instanceof Element &&
+      target.closest(
+        '.quick-expense-line, .quick-expense-line-error, [data-quick-line-conclude]',
+      ) !== null;
+    const result = outsideClick(this.quickLine(), inside);
+    if (result !== 'ignored') this.quickLine.set(result);
+  };
+
   constructor(
     private readonly monthSummaryApi: MonthSummaryApi,
     private readonly settingsApi: SettingsApi,
@@ -989,6 +1008,7 @@ export class MonthPageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    document.addEventListener('click', this.documentClickListener, true);
     const fromQuery = this.route.snapshot.queryParamMap.get('yearMonth');
     if (fromQuery && /^\d{4}-\d{2}$/.test(fromQuery)) {
       this.yearMonth.set(fromQuery);
@@ -999,6 +1019,10 @@ export class MonthPageComponent implements OnInit {
     }
     void this.refresh();
     void this.loadCategories();
+  }
+
+  ngOnDestroy(): void {
+    document.removeEventListener('click', this.documentClickListener, true);
   }
 
   formatMoney(value: number): string {

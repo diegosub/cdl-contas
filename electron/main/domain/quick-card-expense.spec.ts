@@ -18,10 +18,84 @@ import {
   contextChange,
   missingMessage,
   openLine,
+  outsideClick,
   saveFailed,
 } from '../../../shared/quick-card-expense';
 
 describe('quick card expense', () => {
+  it('CTRL-11 closes the line on an outside click without a message', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12.50' },
+      message: 'Mensagem anterior',
+    };
+
+    expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+  });
+
+  it('CTRL-12 ignores clicks inside the line', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12.50' },
+    };
+
+    expect(outsideClick(state, true)).toBe('ignored');
+  });
+
+  it('CTRL-19 closes the draft so the next screen action can proceed', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '12.50' },
+    };
+    const closed = outsideClick(state, false);
+    if (closed === 'ignored') throw new Error('Outside click was ignored');
+
+    expect(closed).toEqual({
+      open: false,
+      draft: { categoryId: '', description: '', amount: '' },
+      saving: false,
+      message: null,
+      focus: null,
+    });
+    expect(contextChange(closed).allowed).toBe(true);
+  });
+
+  it('CTRL-20 closes only the draft and leaves recorded expense state untouched', () => {
+    const services = createServices();
+    try {
+      const category = services.categories.create({ name: 'Mercado' });
+      const card = services.cards.create({
+        name: 'Nubank',
+        invoiceLimit: 5000,
+        dueDay: 15,
+        closingDay: 10,
+      });
+      const yearMonth = '2026-07';
+      services.expenses.create({
+        type: 'card',
+        cardId: card.id,
+        yearMonth,
+        categoryId: category.id,
+        description: 'Existente',
+        amount: 25,
+        recurring: false,
+        paid: false,
+        rowColor: null,
+      });
+      const state = {
+        ...openLine(),
+        draft: { categoryId: category.id, description: 'Nova', amount: '12.50' },
+      };
+
+      expect(outsideClick(state, false)).toEqual(afterConcludeSave());
+      expect(services.cards.getStatement({ cardId: card.id, yearMonth }).expenses).toEqual([
+        expect.objectContaining({ description: 'Existente', amount: 25 }),
+      ]);
+    } finally {
+      services.close();
+    }
+  });
+
   it('CTRL-01 builds a card expense with amount 10.5 from 10,50', () => {
     expect(
       buildCreateInput(

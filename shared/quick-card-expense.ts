@@ -103,6 +103,14 @@ export function afterConcludeSave(): QuickLineState {
   };
 }
 
+export function outsideClick(
+  state: QuickLineState,
+  inside: boolean,
+): QuickLineState | 'ignored' {
+  if (!state.open || inside || state.saving) return 'ignored';
+  return afterConcludeSave();
+}
+
 export function contextChange(state: QuickLineState): {
   allowed: boolean;
   message: string | null;
