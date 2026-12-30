@@ -13,6 +13,7 @@ import type { Category, ExpenseType } from '../../../../shared/models';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ExpensesApi } from '../../core/api/expenses.api';
 import { ROW_BG_COLOR_PALETTE } from '../../shared/color-palette';
+import { parseExpenseAmount } from '../../../../shared/expense-amount';
 
 export type ExpenseModalMode = 'simple' | 'card';
 
@@ -73,7 +74,8 @@ export type ExpenseModalDraft = {
           Valor
           <input
             name="amount"
-            type="number"
+            [type]="isSimpleCreate() ? 'text' : 'number'"
+            [attr.inputmode]="isSimpleCreate() ? 'decimal' : null"
             step="0.01"
             min="0.01"
             [(ngModel)]="amount"
@@ -332,7 +334,7 @@ export class ExpenseCreateModalComponent implements OnInit {
 
   date = '';
   description = '';
-  amount = 0;
+  amount: number | string = 0;
   categoryId = '';
   paid = false;
   recurring = false;
@@ -347,6 +349,10 @@ export class ExpenseCreateModalComponent implements OnInit {
 
   isEdit(): boolean {
     return this.draft() != null;
+  }
+
+  isSimpleCreate(): boolean {
+    return this.mode() === 'simple' && !this.isEdit();
   }
 
   title(): string {
@@ -381,6 +387,10 @@ export class ExpenseCreateModalComponent implements OnInit {
   async save(andContinue: boolean): Promise<void> {
     this.error.set(null);
     const type: ExpenseType = this.mode();
+    const simpleCreateAmount = this.isSimpleCreate()
+      ? parseExpenseAmount(String(this.amount))
+      : null;
+    if (this.isSimpleCreate() && simpleCreateAmount === null) return;
     if (type === 'card' && !this.cardId() && !this.isEdit()) {
       this.error.set('Cartão não selecionado');
       return;
@@ -426,7 +436,7 @@ export class ExpenseCreateModalComponent implements OnInit {
               date: this.date,
               categoryId: this.categoryId,
               description: this.description.trim(),
-              amount: Number(this.amount),
+              amount: simpleCreateAmount ?? Number(this.amount),
               recurring: this.recurring,
               paid: this.paid,
               type: 'simple',
@@ -463,7 +473,7 @@ export class ExpenseCreateModalComponent implements OnInit {
     }
     this.date = defaultDateForMonth(this.yearMonth());
     this.description = '';
-    this.amount = 0;
+    this.amount = this.isSimpleCreate() ? '' : 0;
     this.categoryId = '';
     this.paid = false;
     this.recurring = false;
@@ -473,7 +483,7 @@ export class ExpenseCreateModalComponent implements OnInit {
   private resetForNew(): void {
     this.date = defaultDateForMonth(this.yearMonth());
     this.description = '';
-    this.amount = 0;
+    this.amount = this.isSimpleCreate() ? '' : 0;
     this.categoryId = '';
     this.paid = false;
     this.recurring = false;
