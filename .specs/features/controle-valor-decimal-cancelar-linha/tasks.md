@@ -13,7 +13,7 @@
 - [x] **S2** Recusar na linha milhar, separador incompleto e mais de duas casas - CTRL-07
 - [x] **S3** Gravar na nova despesa simples o valor com ponto ou vírgula - CTRL-05, CTRL-06, CTRL-09, CTRL-10
   Where: `src/app/features/month/expense-create-modal.component.ts`, `electron/main/domain/expense-amount.spec.ts`
-- [ ] **S4** Recusar na nova despesa simples o valor fora da gramática - CTRL-08
+- [x] **S4** Recusar na nova despesa simples o valor fora da gramática - CTRL-08
 - [ ] **S5** Cancelar a linha no clique fora, sem gravar e sem apagar o que já existe - CTRL-11, CTRL-12, CTRL-19, CTRL-20
   Where: `shared/quick-card-expense.ts`, `src/app/features/month/month-page.component.ts`, `electron/main/domain/quick-card-expense.spec.ts`
   Gate also runs: `npx vitest run electron/main/domain/quick-card-expense.spec.ts`
@@ -35,5 +35,5 @@ Proof: walk on `/month` after login, card selected, test sqlite via `SCONG_DB_PA
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** QA e2e S1 at 76bc0f723bf84b979a3aae662472263c68383c84, returned; Dev S3 at e51c2d7f936f379c872c3e33bac3318d0f4015a0
-**Walked:** S1 on /tmp/scong-s1-qa.sqlite after 76bc0f7, login admin/123, path /month: + on QA S1 Card, Enter with 10,50 / 10.50 / 10,5 / 10 showed R$ 10,50, R$ 10,50, R$ 10,50 and R$ 10,00; sqlite amounts 10.5, 10.5, 10.5, 10.0; total R$ 41,50
+**Dispatched:** QA e2e S1 at 76bc0f723bf84b979a3aae662472263c68383c84, returned; Dev S3 at e51c2d7f936f379c872c3e33bac3318d0f4015a0, returned; QA e2e S3 at 5cb7a7d06683520f68729eed2c33ae31a06718a2, returned; Dev S4 at 5cb7a7d06683520f68729eed2c33ae31a06718a2; redirected off worktree s4-invalid-simple-expense at f0dd65a
+**Walked:** S1 on /tmp/scong-s1-qa.sqlite after 76bc0f7, login admin/123, path /month: + on QA S1 Card, Enter with 10,50 / 10.50 / 10,5 / 10 showed R$ 10,50, R$ 10,50, R$ 10,50 and R$ 10,00; sqlite amounts 10.5, 10.5, 10.5, 10.0; total R$ 41,50. S3 on /tmp/scong-qa-s3-5cb7a7d.sqlite after 5cb7a7d, login admin/123, path /month: + Despesa simples, Criar with 10,50 / 10.50 / 10,5 / 10 showed R$ 10,50, R$ 10,50, R$ 10,50 and R$ 10,00; sqlite amounts 10.5, 10.5, 10.5, 10.0

@@ -39,4 +39,10 @@ describe('expense amount', () => {
       expect(parseExpenseAmount(amount), amount).toBeNull();
     }
   });
+
+  it('CTRL-08 rejects invalid simple expense amounts', () => {
+    for (const amount of ['1.234,56', '10,50.1', '10.', '10,', '10.123']) {
+      expect(parseExpenseAmount(amount), amount).toBeNull();
+    }
+  });
 });

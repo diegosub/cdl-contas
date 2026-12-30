@@ -390,7 +390,13 @@ export class ExpenseCreateModalComponent implements OnInit {
     const simpleCreateAmount = this.isSimpleCreate()
       ? parseExpenseAmount(String(this.amount))
       : null;
-    if (this.isSimpleCreate() && simpleCreateAmount === null) return;
+    if (
+      this.isSimpleCreate() &&
+      (simpleCreateAmount === null || simpleCreateAmount <= 0)
+    ) {
+      this.error.set('O valor deve ser um número maior que zero');
+      return;
+    }
     if (type === 'card' && !this.cardId() && !this.isEdit()) {
       this.error.set('Cartão não selecionado');
       return;
