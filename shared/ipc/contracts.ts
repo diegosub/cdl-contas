@@ -106,8 +106,8 @@ export type BackupRestoreInput = { filePath: string };
 export type UnimedInformInput = { id: string };
 export type UnimedUndoInput = { id: string };
 
-/** Typed surface exposed as window.syscongApi (via preload). */
-export interface SyscongApi {
+/** Typed surface exposed as window.scongApi (via preload). */
+export interface ScongApi {
   auth: {
     login(input: AuthLoginInput): Promise<IpcResult<AuthLoginData>>;
     logout(): Promise<IpcResult<{ ok: true }>>;

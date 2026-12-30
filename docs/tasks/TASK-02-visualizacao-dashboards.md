@@ -10,7 +10,7 @@
 | Estimativa | ~10–12 dias úteis |
 | Status | TODO |
 | Owner | TBD |
-| Fonte | TDD syscong — Escopo “Tela de detalhe” + “Dashboards comparativos” + decisões #1, #3 (fatura), #4, #5 |
+| Fonte | TDD scong — Escopo “Tela de detalhe” + “Dashboards comparativos” + decisões #1, #3 (fatura), #4, #5 |
 
 ---
 

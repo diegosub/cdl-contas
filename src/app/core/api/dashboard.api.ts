@@ -16,18 +16,18 @@ export class DashboardApi {
   lastSixMonths(
     input?: DashboardLastSixMonthsInput,
   ): Promise<IpcResult<DashboardMonthTotal[]>> {
-    return window.syscongApi.dashboard.lastSixMonths(input);
+    return window.scongApi.dashboard.lastSixMonths(input);
   }
 
   categoriesByMonth(
     input: DashboardCategoriesByMonthInput,
   ): Promise<IpcResult<DashboardCategoryTotal[]>> {
-    return window.syscongApi.dashboard.categoriesByMonth(input);
+    return window.scongApi.dashboard.categoriesByMonth(input);
   }
 
   expensesByCategory(
     input: DashboardExpensesByCategoryInput,
   ): Promise<IpcResult<DashboardCategoryExpense[]>> {
-    return window.syscongApi.dashboard.expensesByCategory(input);
+    return window.scongApi.dashboard.expensesByCategory(input);
   }
 }

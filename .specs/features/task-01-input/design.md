@@ -20,7 +20,7 @@ graph TB
     end
 
     subgraph Bridge["Preload"]
-        API["window.syscongApi<br/>contextBridge"]
+        API["window.scongApi<br/>contextBridge"]
     end
 
     subgraph Main["Electron Main"]
@@ -70,7 +70,7 @@ graph TB
 | Component | Location | How to Use |
 | --------- | -------- | ---------- |
 | — | — | Greenfield: nenhum código de app ainda |
-| TDD contratos / regras #1–#3 | `docs/TDD-syscong.md` | Fonte canônica de schema, IPC e domínio |
+| TDD contratos / regras #1–#3 | `docs/TDD-scong.md` | Fonte canônica de schema, IPC e domínio |
 | Spec + context | `.specs/features/task-01-input/` | ACs e soft-delete travados |
 
 ### Integration Points
@@ -100,11 +100,11 @@ graph TB
 - **Purpose**: Expor API estreita e tipada ao renderer (sem `ipcRenderer` cru).
 - **Location**: `electron/preload/index.ts` + `shared/ipc/api.ts` (tipos)
 - **Interfaces**:
-  - `window.syscongApi.auth.login/logout`
-  - `window.syscongApi.categories.*`
-  - `window.syscongApi.accounts.*` (+ `getLedger`)
-  - `window.syscongApi.cards.*` (sem payInvoice)
-  - `window.syscongApi.expenses.*` (+ `markPaid`)
+  - `window.scongApi.auth.login/logout`
+  - `window.scongApi.categories.*`
+  - `window.scongApi.accounts.*` (+ `getLedger`)
+  - `window.scongApi.cards.*` (sem payInvoice)
+  - `window.scongApi.expenses.*` (+ `markPaid`)
 - **Dependencies**: `contextBridge`, `ipcRenderer.invoke`
 - **Reuses**: contratos em `shared/`
 
@@ -380,7 +380,7 @@ Envelope IPC uniforme; Angular facades lançam/`signal` erro tipado a partir de 
 ## Proposed Repo Layout
 
 ```
-syscong/
+scong/
 ├── electron/
 │   ├── main/
 │   │   ├── index.ts

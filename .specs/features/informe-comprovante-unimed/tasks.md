@@ -166,7 +166,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T4: Contratos IPC Unimed
 
-**What**: Tipos `UnimedInformInput` / `UnimedUndoInput` (`{ id: string }`), bloco `unimed` em `SyscongApi` (`ensure`, `list`, `inform`, `undo`) e constantes `IpcChannels.unimed.*`.
+**What**: Tipos `UnimedInformInput` / `UnimedUndoInput` (`{ id: string }`), bloco `unimed` em `ScongApi` (`ensure`, `list`, `inform`, `undo`) e constantes `IpcChannels.unimed.*`.
 **Where**: `shared/ipc/contracts.ts`
 **Depends on**: T1
 **Reuses**: Padrão de `settings` / `backup` no mesmo arquivo (métodos devolvem `Promise<IpcResult<…>>`)
@@ -177,7 +177,7 @@ T8 → T9 → T10 → T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [x] `SyscongApi.unimed` declara os 4 métodos com `UnimedReceiptReport` / `UnimedReceiptReport[]`
+- [x] `ScongApi.unimed` declara os 4 métodos com `UnimedReceiptReport` / `UnimedReceiptReport[]`
 - [x] `IpcChannels.unimed` usa nomes `unimed.ensure|list|inform|undo`
 - [x] `tsc` do electron continua válido (`npm run build:electron`)
 
@@ -238,7 +238,7 @@ T8 → T9 → T10 → T11 → T12
 
 ---
 
-### T7: Preload `syscongApi.unimed`
+### T7: Preload `scongApi.unimed`
 
 **What**: Expor os 4 invokes no objeto `api` do preload, espelhando `IpcChannels.unimed`.
 **Where**: `electron/preload/index.ts`
@@ -251,8 +251,8 @@ T8 → T9 → T10 → T11 → T12
 - Skill: NONE
 
 **Done when**:
-- [x] `window.syscongApi.unimed.{ensure,list,inform,undo}` existem e usam os canais certos
-- [x] Tipo `SyscongApi` continua satisfeito (tsc electron)
+- [x] `window.scongApi.unimed.{ensure,list,inform,undo}` existem e usam os canais certos
+- [x] Tipo `ScongApi` continua satisfeito (tsc electron)
 
 **Tests**: none
 **Gate**: build
@@ -263,7 +263,7 @@ T8 → T9 → T10 → T11 → T12
 
 ### T8: `UnimedApi` Angular
 
-**What**: `@Injectable({ providedIn: 'root' }) UnimedApi` com `ensure()`, `list()`, `inform(id)`, `undo(id)` delegando a `window.syscongApi.unimed`.
+**What**: `@Injectable({ providedIn: 'root' }) UnimedApi` com `ensure()`, `list()`, `inform(id)`, `undo(id)` delegando a `window.scongApi.unimed`.
 **Where**: `src/app/core/api/unimed.api.ts`
 **Depends on**: T7
 **Reuses**: `src/app/core/api/backup.api.ts` / `settings` pattern

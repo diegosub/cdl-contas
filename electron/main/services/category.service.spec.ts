@@ -11,7 +11,7 @@ describe('CategoryService', () => {
   let categories: CategoryService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-cat-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-cat-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

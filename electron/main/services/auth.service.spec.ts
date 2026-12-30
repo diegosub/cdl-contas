@@ -13,7 +13,7 @@ describe('AuthService', () => {
   let auth: AuthService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-auth-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-auth-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

@@ -12,7 +12,7 @@ describe('UnimedReceiptService ensure + list', () => {
   let unimed: UnimedReceiptService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-unimed-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-unimed-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
@@ -146,7 +146,7 @@ describe('UnimedReceiptService inform + undo', () => {
   let unimed: UnimedReceiptService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-unimed-mut-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-unimed-mut-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

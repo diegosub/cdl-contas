@@ -22,7 +22,7 @@ graph TB
     end
 
     subgraph Bridge["Preload"]
-        API["window.syscongApi"]
+        API["window.scongApi"]
     end
 
     subgraph Main["Electron Main"]
@@ -178,7 +178,7 @@ graph TB
   - `electron/preload/index.ts`
   - `electron/main/ipc/settings.ts`, `month-summary.ts`, `dashboard.ts`; estender `cards.ts`
   - `electron/main/ipc/register.ts` — wire deps
-- **Interfaces** (`SyscongApi`):
+- **Interfaces** (`ScongApi`):
   - `settings.get/update`
   - `monthSummary.get({ yearMonth })`
   - `cards.getStatement` / `payInvoice` / `unpayInvoice`

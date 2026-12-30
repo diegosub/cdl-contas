@@ -105,8 +105,8 @@ T11 → T12 → T13 → T14 → T15
 
 ### T2: Shared types + IPC contracts TASK-02
 
-**What**: Extend `SyscongApi` / `IpcChannels` and request/response types for `settings`, `monthSummary`, `cards.getStatement|payInvoice|unpayInvoice`, `dashboard.*`; add shared DTOs (`Settings`, `MonthSummary`, etc.) as needed.
-**Where**: `shared/ipc/contracts.ts`, `shared/models.ts` (ou tipos adjacentes), `src/types/syscong-api.d.ts` se necessário
+**What**: Extend `ScongApi` / `IpcChannels` and request/response types for `settings`, `monthSummary`, `cards.getStatement|payInvoice|unpayInvoice`, `dashboard.*`; add shared DTOs (`Settings`, `MonthSummary`, etc.) as needed.
+**Where**: `shared/ipc/contracts.ts`, `shared/models.ts` (ou tipos adjacentes), `src/types/scong-api.d.ts` se necessário
 **Depends on**: T1
 **Reuses**: Design Data Models; padrão TASK-01 contracts
 **Requirement**: IPC-02
@@ -301,7 +301,7 @@ T11 → T12 → T13 → T14 → T15
 
 ### T9: IPC routers + preload + register
 
-**What**: Register handlers for settings/monthSummary/dashboard and extend cards IPC; wire preload `window.syscongApi`; update `register.ts` deps.
+**What**: Register handlers for settings/monthSummary/dashboard and extend cards IPC; wire preload `window.scongApi`; update `register.ts` deps.
 **Where**: `electron/main/ipc/settings.ts`, `month-summary.ts`, `dashboard.ts`, `cards.ts` (extend), `register.ts`, `electron/preload/index.ts`, `electron/main/index.ts` (wire services)
 **Depends on**: T3, T7, T8
 **Reuses**: Auth gate pattern; `ok`/`fail` envelope
@@ -328,7 +328,7 @@ T11 → T12 → T13 → T14 → T15
 ### T10: Angular API facades
 
 **What**: Create/extend Angular injectable APIs for settings, monthSummary, dashboard, cards (statement/pay/unpay).
-**Where**: `src/app/core/api/settings.api.ts`, `month-summary.api.ts`, `dashboard.api.ts`, `cards.api.ts` (extend), `src/types/syscong-api.d.ts`
+**Where**: `src/app/core/api/settings.api.ts`, `month-summary.api.ts`, `dashboard.api.ts`, `cards.api.ts` (extend), `src/types/scong-api.d.ts`
 **Depends on**: T9
 **Reuses**: Padrão `CardsApi` / `ExpensesApi`
 **Requirement**: IPC-02

@@ -21,7 +21,7 @@ export function isSqliteHeader(filePath: string): boolean {
   }
 }
 
-/** Opens the file read-only and reports its schema version and whether the core Syscong tables exist. */
+/** Opens the file read-only and reports its schema version and whether the core Scong tables exist. */
 export function inspectSqliteFile(filePath: string): SqliteFileInspection {
   const db = new Database(filePath, { readonly: true, fileMustExist: true });
   try {

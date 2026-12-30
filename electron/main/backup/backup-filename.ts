@@ -17,6 +17,6 @@ export type BackupFileKind = 'backup' | 'pre-restore';
 
 export function buildBackupFileName(kind: BackupFileKind, date: Date): string {
   const timestamp = formatBackupTimestamp(date);
-  const prefix = kind === 'backup' ? 'syscong-backup' : 'syscong-backup-pre-restore';
+  const prefix = kind === 'backup' ? 'scong-backup' : 'scong-backup-pre-restore';
   return `${prefix}-${timestamp}.sqlite`;
 }

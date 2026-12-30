@@ -18,7 +18,7 @@ describe('ExpenseService CRUD', () => {
   let cardId: string;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-exp-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-exp-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
@@ -243,7 +243,7 @@ describe('ExpenseService card cycle ordering', () => {
   const yearMonth = '2026-07';
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-exp-order-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-exp-order-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
@@ -355,7 +355,7 @@ describe('ExpenseService card rowColor', () => {
   let cardId: string;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-exp-color-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-exp-color-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
@@ -471,7 +471,7 @@ describe('ExpenseService markPaid', () => {
   let cardId: string;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-exp-pay-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-exp-pay-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();
@@ -594,7 +594,7 @@ describe('ExpenseService recurrence', () => {
   let categoryId: string;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-exp-rec-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-exp-rec-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

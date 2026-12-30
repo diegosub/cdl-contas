@@ -1,6 +1,6 @@
 # TASK-01 Input (Fundação + Cadastros + Despesas) Specification
 
-**Source:** [`docs/tasks/TASK-01-input.md`](../../../docs/tasks/TASK-01-input.md) · TDD [`docs/TDD-syscong.md`](../../../docs/TDD-syscong.md)  
+**Source:** [`docs/tasks/TASK-01-input.md`](../../../docs/tasks/TASK-01-input.md) · TDD [`docs/TDD-scong.md`](../../../docs/TDD-scong.md)  
 **Scope tier:** Large / Complex  
 **Status:** Confirmed
 

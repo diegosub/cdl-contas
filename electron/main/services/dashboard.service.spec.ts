@@ -17,7 +17,7 @@ describe('DashboardService', () => {
   let dashboard: DashboardService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-dash-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-dash-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

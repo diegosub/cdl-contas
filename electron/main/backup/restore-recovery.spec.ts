@@ -15,8 +15,8 @@ describe('recoverFromInterruptedRestore', () => {
   let dbPath: string;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syscong-restore-recovery-'));
-    dbPath = path.join(tmpDir, 'syscong.sqlite');
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scong-restore-recovery-'));
+    dbPath = path.join(tmpDir, 'scong.sqlite');
     const gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

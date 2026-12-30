@@ -11,7 +11,7 @@ describe('SettingsService', () => {
   let settings: SettingsService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-set-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-set-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

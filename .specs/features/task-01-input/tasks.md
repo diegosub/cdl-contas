@@ -171,8 +171,8 @@ T15 → T16 → T17 → T18 → T19
 
 ### T5: Preload bridge + IPC auth + Electron boot
 
-**What**: Expose `window.syscongApi` via contextBridge; register auth IPC with session gate; main creates secure BrowserWindow and boots DB.
-**Where**: `electron/preload/index.ts`, `electron/main/ipc/auth.ts`, `electron/main/ipc/register.ts`, `electron/main/index.ts`, `src/types/syscong-api.d.ts`
+**What**: Expose `window.scongApi` via contextBridge; register auth IPC with session gate; main creates secure BrowserWindow and boots DB.
+**Where**: `electron/preload/index.ts`, `electron/main/ipc/auth.ts`, `electron/main/ipc/register.ts`, `electron/main/index.ts`, `src/types/scong-api.d.ts`
 **Depends on**: T4
 **Reuses**: Shared IPC contracts
 **Requirement**: AUTH-04, BOOT-02, IPC-01
@@ -201,7 +201,7 @@ T15 → T16 → T17 → T18 → T19
 **What**: Login page, auth facade, functional AuthGuard, authenticated shell with nav to placeholder routes (Categorias default).
 **Where**: `src/app/core/api/`, `src/app/features/auth/`, `src/app/layout/`, `src/app/app.routes.ts`
 **Depends on**: T5
-**Reuses**: `window.syscongApi`
+**Reuses**: `window.scongApi`
 **Requirement**: AUTH-01, AUTH-03, NAV-01
 
 **Tools**:
@@ -349,7 +349,7 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [x] All list/create/update/delete (+ accounts.getLedger) exposed on `syscongApi`
+- [x] All list/create/update/delete (+ accounts.getLedger) exposed on `scongApi`
 - [x] Unauthenticated calls rejected
 - [x] `npm run build` passes
 
@@ -537,7 +537,7 @@ T15 → T16 → T17 → T18 → T19
 
 **Done when**:
 
-- [x] All expense operations available on `syscongApi.expenses`
+- [x] All expense operations available on `scongApi.expenses`
 - [x] Errors propagate with specific codes/messages
 - [x] `npm run build` passes
 

@@ -6,12 +6,12 @@
 - **Decision**: Stack V1 = Angular renderer + Electron main + SQLite (`better-sqlite3`) com domínio e DB somente no main process; renderer acessa via IPC tipado (`contextBridge`).
 - **Reason**: Offline desktop, segurança (sem `nodeIntegration`), alinhado ao TDD.
 - **Trade-off**: Boilerplate de canais IPC vs. acesso direto ao DB no renderer.
-- **Scope**: Todo o app syscong V1 (TASK-01 e TASK-02).
+- **Scope**: Todo o app scong V1 (TASK-01 e TASK-02).
 - **Date**: 2026-07-23
 - **Status**: active
 
 ### AD-002
-- **Decision**: BrowserWindow com `contextIsolation: true`, `nodeIntegration: false`; API exposta só via preload (`window.syscongApi`), nunca `ipcRenderer` cru nem SQL genérico.
+- **Decision**: BrowserWindow com `contextIsolation: true`, `nodeIntegration: false`; API exposta só via preload (`window.scongApi`), nunca `ipcRenderer` cru nem SQL genérico.
 - **Reason**: Superfície de ataque mínima; contratos estáveis por domínio.
 - **Trade-off**: Cada operação nova exige canal/handler explícito.
 - **Scope**: Camada Electron / Angular core API.

@@ -123,7 +123,7 @@ T11 → T12 → T13
 **Done when**:
 - [ ] `CURRENT_SCHEMA_VERSION` exportado e igual à maior `version` em `migrations` (hoje `4`)
 - [ ] `isSqliteHeader` retorna `false` para um arquivo texto comum e `true` para um `.sqlite` real gerado via `DatabaseGateway`
-- [ ] `inspectSqliteFile` retorna `{ userVersion, hasCoreTables: true }` para um banco Syscong migrado
+- [ ] `inspectSqliteFile` retorna `{ userVersion, hasCoreTables: true }` para um banco Scong migrado
 - [ ] `inspectSqliteFile` retorna `hasCoreTables: false` para um SQLite válido porém vazio (schema errado)
 - [ ] `inspectSqliteFile` lança erro ao receber um caminho que não é SQLite válido (input malformado é tratado pelo chamador, não engolido aqui)
 - [ ] Gate check passa: `npm test`
@@ -138,7 +138,7 @@ T11 → T12 → T13
 
 ### T3: Formatador de nome de arquivo de backup
 
-**What**: Funções puras `formatBackupTimestamp(date: Date): string` (`AAAA-MM-DD-HHmmss`) e `buildBackupFileName(kind: 'backup' | 'pre-restore', date: Date): string` (`syscong-backup-<ts>.sqlite` / `syscong-backup-pre-restore-<ts>.sqlite`).
+**What**: Funções puras `formatBackupTimestamp(date: Date): string` (`AAAA-MM-DD-HHmmss`) e `buildBackupFileName(kind: 'backup' | 'pre-restore', date: Date): string` (`scong-backup-<ts>.sqlite` / `scong-backup-pre-restore-<ts>.sqlite`).
 **Where**: `electron/main/backup/backup-filename.ts`
 **Depends on**: None
 **Reuses**: Nenhuma dependência externa (mesmo estilo dos helpers puros em `electron/main/domain/`)
@@ -150,8 +150,8 @@ T11 → T12 → T13
 
 **Done when**:
 - [ ] `formatBackupTimestamp` produz exatamente `AAAA-MM-DD-HHmmss` para uma data fixa injetada (ex.: `2026-08-01T08:56:12.000Z` → `2026-08-01-085612`, usando hora local do processo, mesmo padrão de `toISOString`-like usado no resto do domínio)
-- [ ] `buildBackupFileName('backup', date)` retorna `syscong-backup-2026-08-01-085612.sqlite`
-- [ ] `buildBackupFileName('pre-restore', date)` retorna `syscong-backup-pre-restore-2026-08-01-085612.sqlite`
+- [ ] `buildBackupFileName('backup', date)` retorna `scong-backup-2026-08-01-085612.sqlite`
+- [ ] `buildBackupFileName('pre-restore', date)` retorna `scong-backup-pre-restore-2026-08-01-085612.sqlite`
 - [ ] Gate check passa: `npm test`
 - [ ] Contagem de testes: pelo menos 3 casos
 
@@ -207,7 +207,7 @@ T11 → T12 → T13
 - [ ] Lança `DomainError('RESTORE_SAME_FILE', ...)` quando `filePath` resolve para o mesmo caminho do `dbPath` atual (spec P1-3 AC3)
 - [ ] Lança `DomainError('RESTORE_INVALID_FILE', ...)` para arquivo inexistente, para um `.txt` renomeado, e para um SQLite válido sem as tabelas centrais (spec P1-3 AC2)
 - [ ] Lança `DomainError('RESTORE_SCHEMA_TOO_NEW', ...)` quando `userVersion` do arquivo é maior que `CURRENT_SCHEMA_VERSION` (spec P1-3 AC4) — testar com um banco cujo `user_version` foi manualmente elevado via `pragma('user_version = 999')`
-- [ ] Retorna `{ userVersion }` sem lançar para um backup Syscong válido e compatível (gerado via `DatabaseGateway` + `migrate()`)
+- [ ] Retorna `{ userVersion }` sem lançar para um backup Scong válido e compatível (gerado via `DatabaseGateway` + `migrate()`)
 - [ ] Base atual permanece intacta e utilizável após qualquer rejeição (nenhum arquivo é tocado nesta etapa)
 - [ ] Gate check passa: `npm test`
 - [ ] Contagem de testes: pelo menos 5 casos
@@ -233,7 +233,7 @@ T11 → T12 → T13
 
 **Done when**:
 - [ ] Caminho feliz: após `restore(filePath)`, o `dbPath` no disco tem o conteúdo do arquivo restaurado migrado para `CURRENT_SCHEMA_VERSION`, o gateway está reaberto e utilizável, `lastBackupAt` foi atualizado, e nenhum arquivo de marker permanece (spec P1-3 AC6/AC7/AC9... AC9 aqui = sucesso; rollback é o próximo item)
-- [ ] Antes de tocar no arquivo principal, um backup de segurança real (`syscong-backup-pre-restore-*.sqlite`) é criado na pasta configurada (ou em `fallbackBackupFolder` se nenhuma pasta estiver configurada) (spec P1-3 AC6)
+- [ ] Antes de tocar no arquivo principal, um backup de segurança real (`scong-backup-pre-restore-*.sqlite`) é criado na pasta configurada (ou em `fallbackBackupFolder` se nenhuma pasta estiver configurada) (spec P1-3 AC6)
 - [ ] Caminho de erro: se a cópia/migração do arquivo restaurado falhar (simular com um arquivo que passa na validação prévia mas foi corrompido entre a validação e a cópia, ou mockando `gateway.migrate` para lançar), o `dbPath` final contém o conteúdo do backup de segurança (rollback), o gateway está aberto e utilizável, o marker foi removido, e é lançado `DomainError('RESTORE_FAILED', ...)` (spec P1-3 AC9)
 - [ ] `recoverFromInterruptedRestore(dbPath)` restaura `dbPath` a partir do `safetyBackupPath` gravado no marker quando chamado com um marker + arquivo de segurança presentes no disco, e remove o marker
 - [ ] `recoverFromInterruptedRestore(dbPath)` é no-op seguro (não lança) quando não há marker no disco
@@ -250,7 +250,7 @@ T11 → T12 → T13
 
 ### T7: Tipos e canais IPC de backup em `shared/ipc/contracts.ts`
 
-**What**: Adicionar ao contrato compartilhado: tipos `BackupStatus`, `BackupCreateResult`, `BackupChooseRestoreFileResult` (`{ canceled: true } | { canceled: false; filePath: string }`), `BackupRestoreInput = { filePath: string }`; entrada `backup: {...}` em `SyscongApi`; e `IpcChannels.backup = { getStatus, chooseFolder, createBackup, chooseRestoreFile, executeRestore, openBackupFolder }`.
+**What**: Adicionar ao contrato compartilhado: tipos `BackupStatus`, `BackupCreateResult`, `BackupChooseRestoreFileResult` (`{ canceled: true } | { canceled: false; filePath: string }`), `BackupRestoreInput = { filePath: string }`; entrada `backup: {...}` em `ScongApi`; e `IpcChannels.backup = { getStatus, chooseFolder, createBackup, chooseRestoreFile, executeRestore, openBackupFolder }`.
 **Where**: `shared/ipc/contracts.ts` (modify)
 **Depends on**: None (pode rodar em paralelo com Fase 2, mas segue a ordem sequencial do plano)
 **Reuses**: Mesmo padrão de `settings: {...}` já existente no arquivo
@@ -262,7 +262,7 @@ T11 → T12 → T13
 
 **Done when**:
 - [ ] `IpcChannels.backup` tem os 6 canais listados, seguindo o padrão de nomes `backup.<ação>`
-- [ ] `SyscongApi.backup` declara as 6 assinaturas retornando `Promise<IpcResult<...>>`
+- [ ] `ScongApi.backup` declara as 6 assinaturas retornando `Promise<IpcResult<...>>`
 - [ ] `npm run build:electron` (parte do gate) compila sem erro de tipos
 - [ ] Gate check passa: `npm test && npm run build`
 
@@ -279,7 +279,7 @@ T11 → T12 → T13
 - `backup.getStatus` → `backup.getStatus()`
 - `backup.chooseFolder` → `dialog.showOpenDialog(win, { properties: ['openDirectory'] })`; se não cancelado, chama `backup.setBackupFolder(path)` e retorna o novo status
 - `backup.createBackup` → `await backup.createBackup()`
-- `backup.chooseRestoreFile` → `dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Backup Syscong', extensions: ['sqlite'] }, { name: 'Todos os arquivos', extensions: ['*'] }] })`; se não cancelado, chama `backup.validateRestoreFile(path)` (propaga erro via `toFail` se inválido) e retorna `{ canceled: false, filePath: path }`
+- `backup.chooseRestoreFile` → `dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Backup Scong', extensions: ['sqlite'] }, { name: 'Todos os arquivos', extensions: ['*'] }] })`; se não cancelado, chama `backup.validateRestoreFile(path)` (propaga erro via `toFail` se inválido) e retorna `{ canceled: false, filePath: path }`
 - `backup.executeRestore` → `await backup.restore(input.filePath)`; em sucesso, agenda `app.relaunch(); app.exit(0);` via `setImmediate` (depois do `ipcMain.handle` já ter retornado `ok`) para que o app reabra sozinho (spec P1-3 AC8)
 - `backup.openBackupFolder` → `shell.openPath(status.backupFolderPath)` (retorna `fail('BACKUP_NO_FOLDER', ...)` se não configurado)
 **Where**: `electron/main/ipc/backup.ts` (new)
@@ -307,7 +307,7 @@ T11 → T12 → T13
 
 ### T9: Wire `BackupService` no bootstrap do app (`index.ts` + `register.ts`)
 
-**What**: Em `electron/main/index.ts`: adicionar `resolveBackupConfigPath()` (`SYSCONG_BACKUP_CONFIG_PATH` env override, senão `path.join(app.getPath('userData'), 'backup-config.json')`), `resolveFallbackBackupFolder()` (`path.join(app.getPath('userData'), 'backups')`), instanciar `BackupConfigStore`/`BackupService`, chamar `recoverFromInterruptedRestore(dbPath)` no início de `bootDatabase()` (antes de `gateway.open`), e incluir `backup` no objeto passado a `registerIpcHandlers`. Em `electron/main/ipc/register.ts`: adicionar `backup: BackupService` a `IpcDeps` e chamar `registerBackupIpc(deps.auth, deps.backup)`.
+**What**: Em `electron/main/index.ts`: adicionar `resolveBackupConfigPath()` (`SCONG_BACKUP_CONFIG_PATH` env override, senão `path.join(app.getPath('userData'), 'backup-config.json')`), `resolveFallbackBackupFolder()` (`path.join(app.getPath('userData'), 'backups')`), instanciar `BackupConfigStore`/`BackupService`, chamar `recoverFromInterruptedRestore(dbPath)` no início de `bootDatabase()` (antes de `gateway.open`), e incluir `backup` no objeto passado a `registerIpcHandlers`. Em `electron/main/ipc/register.ts`: adicionar `backup: BackupService` a `IpcDeps` e chamar `registerBackupIpc(deps.auth, deps.backup)`.
 **Where**: `electron/main/index.ts` (modify), `electron/main/ipc/register.ts` (modify)
 **Depends on**: T8
 **Reuses**: Padrão exato de `resolveDbPath()`/`bootDatabase()` já existente
@@ -320,7 +320,7 @@ T11 → T12 → T13
 **Done when**:
 - [ ] `bootDatabase()` chama `recoverFromInterruptedRestore(dbPath)` antes de abrir o gateway
 - [ ] `registerIpcHandlers` recebe e registra o novo domínio `backup` sem quebrar os domínios existentes
-- [ ] `SYSCONG_BACKUP_CONFIG_PATH` permite override do caminho de config (mesmo padrão de `SYSCONG_DB_PATH`), útil para testes/execução local
+- [ ] `SCONG_BACKUP_CONFIG_PATH` permite override do caminho de config (mesmo padrão de `SCONG_DB_PATH`), útil para testes/execução local
 - [ ] Gate check passa: `npm test && npm run build`
 
 **Tests**: none
@@ -343,8 +343,8 @@ T11 → T12 → T13
 - Skill: NONE
 
 **Done when**:
-- [ ] `window.syscongApi.backup` expõe os 6 métodos com as assinaturas de `SyscongApi.backup` (T7)
-- [ ] `npm run build:electron` compila sem erro de tipos (preload implementa `SyscongApi` integralmente)
+- [ ] `window.scongApi.backup` expõe os 6 métodos com as assinaturas de `ScongApi.backup` (T7)
+- [ ] `npm run build:electron` compila sem erro de tipos (preload implementa `ScongApi` integralmente)
 - [ ] Gate check passa: `npm test && npm run build`
 
 **Tests**: none
@@ -356,7 +356,7 @@ T11 → T12 → T13
 
 ### T11: `BackupApi` (cliente Angular)
 
-**What**: `@Injectable({ providedIn: 'root' }) class BackupApi` com métodos `getStatus()`, `chooseFolder()`, `createBackup()`, `chooseRestoreFile()`, `executeRestore(input)`, `openBackupFolder()`, cada um delegando a `window.syscongApi.backup.*`.
+**What**: `@Injectable({ providedIn: 'root' }) class BackupApi` com métodos `getStatus()`, `chooseFolder()`, `createBackup()`, `chooseRestoreFile()`, `executeRestore(input)`, `openBackupFolder()`, cada um delegando a `window.scongApi.backup.*`.
 **Where**: `src/app/core/api/backup.api.ts` (new)
 **Depends on**: T10
 **Reuses**: Padrão exato de `src/app/core/api/settings.api.ts`

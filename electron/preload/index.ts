@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IpcChannels, type SyscongApi } from '../../shared/ipc/contracts';
+import { IpcChannels, type ScongApi } from '../../shared/ipc/contracts';
 
-const api: SyscongApi = {
+const api: ScongApi = {
   auth: {
     login: (input) => ipcRenderer.invoke(IpcChannels.auth.login, input),
     logout: () => ipcRenderer.invoke(IpcChannels.auth.logout),
@@ -62,4 +62,4 @@ const api: SyscongApi = {
   },
 };
 
-contextBridge.exposeInMainWorld('syscongApi', api);
+contextBridge.exposeInMainWorld('scongApi', api);

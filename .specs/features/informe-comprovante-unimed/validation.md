@@ -31,10 +31,10 @@
 | T1   | ✅ Done    | Model + v6 migration present; `CURRENT_SCHEMA_VERSION` derived from array (now 6). Atomic commit deferred (dirty tree). |
 | T2   | ✅ Done    | `ensure` + `list` + 6 unit cases. |
 | T3   | ✅ Done    | `inform` + `undo` + 6 more unit cases (12 total). |
-| T4   | ✅ Done    | `SyscongApi.unimed` + `IpcChannels.unimed.*`. |
+| T4   | ✅ Done    | `ScongApi.unimed` + `IpcChannels.unimed.*`. |
 | T5   | ✅ Done    | Authenticated IPC handlers; no IPC unit tests (matrix). |
 | T6   | ✅ Done    | Wired in `index.ts` / `register.ts`. |
-| T7   | ✅ Done    | Preload `syscongApi.unimed` block. |
+| T7   | ✅ Done    | Preload `scongApi.unimed` block. |
 | T8   | ✅ Done    | `UnimedApi` thin client. |
 | T9   | ✅ Done    | Store signals; no Angular tests (matrix). |
 | T10  | ✅ Done    | Page implemented; no Angular tests (matrix). |
@@ -160,7 +160,7 @@ Would a senior engineer approve the **domain** layer? Yes. Approve shipping the 
 - **Feature-scoped Quick** (`npx vitest run electron/main/services/unimed-receipt.service.spec.ts`): **12 passed, 0 failed, 0 skipped**
 - **Full** `npm test`: **127 passed, 1 failed, 0 skipped** (128 tests, 15 files). Failure: `electron/main/services/expense.service.spec.ts:145` `expected +0 to be 150` (`spentAmount`) — **pre-existing, out of Unimed scope; not counted as this feature’s gate fail**
 - **`npm run build:electron`**: pass (`tsc -p tsconfig.electron.json`, exit 0)
-- **`npx ng build`**: pass (exit 0; `dist/syscong`)
+- **`npx ng build`**: pass (exit 0; `dist/scong`)
 - **Result (this feature)**: 12 passed, 0 failed, 0 skipped; both builds passed
 - **Test count before feature**: 0 Unimed tests (files untracked / not in HEAD)
 - **Test count after feature**: 12 Unimed tests

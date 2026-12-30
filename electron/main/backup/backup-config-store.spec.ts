@@ -11,7 +11,7 @@ describe('BackupConfigStore', () => {
   beforeEach(() => {
     configPath = path.join(
       os.tmpdir(),
-      `syscong-backup-config-${Date.now()}-${Math.random()}`,
+      `scong-backup-config-${Date.now()}-${Math.random()}`,
       'backup-config.json',
     );
     store = new BackupConfigStore(configPath);

@@ -1,4 +1,4 @@
-# TDD - Sistema de Controle de Gastos (syscong)
+# TDD - Sistema de Controle de Gastos (scong)
 
 | Campo           | Valor                                                                 |
 | --------------- | --------------------------------------------------------------------- |
@@ -10,16 +10,16 @@
 | Status          | Draft                                                                 |
 | Criado          | 2026-07-23                                                            |
 | Última atualização | 2026-07-23 (plano quebrado em TASK-01 / TASK-02)                    |
-| Fonte de requisitos | Documento de produto syscong (input + visualização)               |
+| Fonte de requisitos | Documento de produto scong (input + visualização)               |
 
 ---
 
 ## Contexto
 
-O **syscong** (Sistema de Controle de Gastos) é uma aplicação desktop de uso pessoal para registrar, organizar e acompanhar despesas no dia a dia. O usuário precisa separar gastos por categorias, distinguir despesas simples de despesas de cartão e ter uma visão clara do mês corrente (o que já foi pago, o que falta pagar e quanto ainda pode gastar).
+O **scong** (Sistema de Controle de Gastos) é uma aplicação desktop de uso pessoal para registrar, organizar e acompanhar despesas no dia a dia. O usuário precisa separar gastos por categorias, distinguir despesas simples de despesas de cartão e ter uma visão clara do mês corrente (o que já foi pago, o que falta pagar e quanto ainda pode gastar).
 
 **Background**:
-Hoje o controle costuma ser feito de forma dispersa (planilhas, apps online ou anotações). O syscong concentra cadastro e análise em um único executável local, sem depender de internet.
+Hoje o controle costuma ser feito de forma dispersa (planilhas, apps online ou anotações). O scong concentra cadastro e análise em um único executável local, sem depender de internet.
 
 **Domínio**:
 Finanças pessoais — contas, cartões, categorias, despesas (simples, cartão e recorrentes), indicadores mensais e dashboards comparativos.
@@ -572,7 +572,7 @@ Ambiente **local/single-user** — sem APM cloud.
 ### Passos
 
 1. Manter instalador N-1 disponível
-2. Antes de migration de risco: copiar DB para `backup/syscong-YYYYMMDD.sqlite`
+2. Antes de migration de risco: copiar DB para `backup/scong-YYYYMMDD.sqlite`
 3. Se falha: restaurar backup + reinstalar N-1
 4. Registrar causa e corrigir antes de novo release
 

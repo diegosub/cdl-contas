@@ -12,15 +12,15 @@ describe('formatBackupTimestamp', () => {
 });
 
 describe('buildBackupFileName', () => {
-  it("returns syscong-backup-<ts>.sqlite for kind 'backup'", () => {
+  it("returns scong-backup-<ts>.sqlite for kind 'backup'", () => {
     expect(buildBackupFileName('backup', FIXED_DATE)).toBe(
-      'syscong-backup-2026-08-01-085612.sqlite',
+      'scong-backup-2026-08-01-085612.sqlite',
     );
   });
 
-  it("returns syscong-backup-pre-restore-<ts>.sqlite for kind 'pre-restore'", () => {
+  it("returns scong-backup-pre-restore-<ts>.sqlite for kind 'pre-restore'", () => {
     expect(buildBackupFileName('pre-restore', FIXED_DATE)).toBe(
-      'syscong-backup-pre-restore-2026-08-01-085612.sqlite',
+      'scong-backup-pre-restore-2026-08-01-085612.sqlite',
     );
   });
 });

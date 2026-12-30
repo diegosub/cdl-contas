@@ -1,4 +1,4 @@
-# Syscong
+# Scong
 
 Sistema de Controle de Gastos — aplicativo **desktop offline** para registrar despesas pessoais (simples e de cartão), contas, categorias e, na V1 completa, visão do mês e dashboards.
 
@@ -23,8 +23,8 @@ xcode-select --install
 ## Instalação
 
 ```bash
-git clone <url-do-repo> syscong
-cd syscong
+git clone <url-do-repo> scong
+cd scong
 npm install
 ```
 
@@ -57,7 +57,7 @@ npm run electron
 
 | Script | O que faz |
 | ------ | --------- |
-| `npm run build` | Compila Angular (`dist/syscong`) + Electron (`dist-electron`) |
+| `npm run build` | Compila Angular (`dist/scong`) + Electron (`dist-electron`) |
 | `npm run build:angular` | Só o frontend Angular |
 | `npm run build:electron` | Só o main/preload Electron |
 | `npm run electron` | Abre o Electron usando o build já gerado (`main` em `dist-electron/...`) |
@@ -66,7 +66,7 @@ npm run electron
 | `npm test` | Rebuild do native module + suite Vitest |
 | `npm run rebuild:electron` | Recompila `better-sqlite3` para o Electron |
 
-> **Nota:** não há `ng serve` acoplado ao Electron no fluxo oficial. A UI é carregada via `loadFile` do HTML em `dist/syscong/browser/`. Após mudanças no Angular ou no `electron/`, rode `npm start` (ou `build` + `electron`) de novo.
+> **Nota:** não há `ng serve` acoplado ao Electron no fluxo oficial. A UI é carregada via `loadFile` do HTML em `dist/scong/browser/`. Após mudanças no Angular ou no `electron/`, rode `npm start` (ou `build` + `electron`) de novo.
 
 ---
 
@@ -83,12 +83,12 @@ Credenciais fixas de produto (dívida técnica documentada no TDD). A sessão fi
 
 ## Banco de dados
 
-- Arquivo: `syscong.sqlite`
-- Local padrão: diretório `userData` do Electron (macOS tipicamente `~/Library/Application Support/syscong/`)
+- Arquivo: `scong.sqlite`
+- Local padrão: diretório `userData` do Electron (macOS tipicamente `~/Library/Application Support/scong/`)
 - Override para testes/ferramentas locais:
 
 ```bash
-SYSCONG_DB_PATH=/caminho/para/arquivo.sqlite npm start
+SCONG_DB_PATH=/caminho/para/arquivo.sqlite npm start
 ```
 
 Migrations rodam na abertura do app (`PRAGMA user_version`). Faça backup do `.sqlite` antes de experimentos destrutivos.
@@ -111,7 +111,7 @@ Isso roda `npm run build` e gera artefatos em `release/` (`.dmg` e `.zip`). Assi
 
 1. Instale/abra o app a partir de `release/` (sem rede, se quiser validar offline).
 2. Login: `admin` / `123`.
-3. Confirme que cadastros, mês e dashboards abrem e persistem em `userData` (`syscong.sqlite`).
+3. Confirme que cadastros, mês e dashboards abrem e persistem em `userData` (`scong.sqlite`).
 4. Feche e reabra o app: dados do SQLite devem continuar (sessão em memória exige novo login).
 
 O SQLite fica em `userData` do Electron — nunca dentro do asar. Se o módulo nativo falhar no app empacotado, confira `asarUnpack` de `better-sqlite3` no `electron-builder.yml`.
@@ -133,11 +133,11 @@ npm test
 ## Estrutura do repositório
 
 ```
-syscong/
+scong/
 ├── src/                 # Angular (renderer)
 ├── electron/
 │   ├── main/            # Main process: DB, services, IPC
-│   └── preload/         # contextBridge → window.syscongApi
+│   └── preload/         # contextBridge → window.scongApi
 ├── shared/              # Contratos IPC / tipos compartilhados
 ├── docs/                # TDD e tasks humanas
 ├── .specs/              # Spec-driven (feature TASK-01, STATE, lessons)
@@ -153,7 +153,7 @@ Arquitetura resumida: UI Angular → IPC tipado → serviços no main → SQLite
 
 | Documento | Conteúdo |
 | --------- | -------- |
-| [`docs/TDD-syscong.md`](docs/TDD-syscong.md) | Design técnico, regras de domínio, riscos |
+| [`docs/TDD-scong.md`](docs/TDD-scong.md) | Design técnico, regras de domínio, riscos |
 | [`docs/tasks/TASK-01-input.md`](docs/tasks/TASK-01-input.md) | Task humana: fundação + cadastros |
 | [`docs/tasks/TASK-02-visualizacao-dashboards.md`](docs/tasks/TASK-02-visualizacao-dashboards.md) | Task humana: mês + dashboards + release |
 | [`.specs/features/task-01-input/`](.specs/features/task-01-input/) | Spec / design / tasks atômicas / validação |
@@ -175,8 +175,8 @@ Arquitetura resumida: UI Angular → IPC tipado → serviços no main → SQLite
 | Problema | O que tentar |
 | -------- | ------------ |
 | Erro ao carregar `better-sqlite3` | `npm run rebuild:electron` e depois `npm start` |
-| Janela em branco | Confirme que `npm run build` gerou `dist/syscong/browser/index.html` |
-| Dados “sumiram” | Verifique se não usou outro `SYSCONG_DB_PATH` ou outro perfil de `userData` |
+| Janela em branco | Confirme que `npm run build` gerou `dist/scong/browser/index.html` |
+| Dados “sumiram” | Verifique se não usou outro `SCONG_DB_PATH` ou outro perfil de `userData` |
 | `npm test` falha no native module | O script já chama `npm rebuild better-sqlite3`; se persistir, reinstale deps |
 
 ---

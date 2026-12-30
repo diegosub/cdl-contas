@@ -5,12 +5,12 @@
 | ID | TASK-01 |
 | Título | Input: fundação + cadastros + despesas |
 | Tipo | Task humana (entrega ponta a ponta) |
-| Depende de | TDD aprovado ([`docs/TDD-syscong.md`](../TDD-syscong.md)) |
+| Depende de | TDD aprovado ([`docs/TDD-scong.md`](../TDD-scong.md)) |
 | Bloqueia | TASK-02 |
 | Estimativa | ~12–14 dias úteis |
 | Status | TODO |
 | Owner | TBD |
-| Fonte | TDD syscong — Escopo “Etapa de input” + decisões #2 e #3 (parte simples) |
+| Fonte | TDD scong — Escopo “Etapa de input” + decisões #2 e #3 (parte simples) |
 
 ---
 

@@ -11,22 +11,22 @@ import type { IpcResult } from '../../../../shared/ipc/result';
 @Injectable({ providedIn: 'root' })
 export class ExpensesApi {
   list(filter?: ExpenseListFilter): Promise<IpcResult<Expense[]>> {
-    return window.syscongApi.expenses.list(filter);
+    return window.scongApi.expenses.list(filter);
   }
 
   create(input: ExpenseCreateInput): Promise<IpcResult<Expense>> {
-    return window.syscongApi.expenses.create(input);
+    return window.scongApi.expenses.create(input);
   }
 
   update(id: string, input: ExpenseUpdateInput): Promise<IpcResult<Expense>> {
-    return window.syscongApi.expenses.update(id, input);
+    return window.scongApi.expenses.update(id, input);
   }
 
   delete(id: string): Promise<IpcResult<void>> {
-    return window.syscongApi.expenses.delete(id);
+    return window.scongApi.expenses.delete(id);
   }
 
   markPaid(input: ExpenseMarkPaidInput): Promise<IpcResult<Expense>> {
-    return window.syscongApi.expenses.markPaid(input);
+    return window.scongApi.expenses.markPaid(input);
   }
 }

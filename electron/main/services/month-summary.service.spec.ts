@@ -19,7 +19,7 @@ describe('MonthSummaryService', () => {
   let monthSummary: MonthSummaryService;
 
   beforeEach(() => {
-    dbPath = path.join(os.tmpdir(), `syscong-month-${Date.now()}-${Math.random()}.sqlite`);
+    dbPath = path.join(os.tmpdir(), `scong-month-${Date.now()}-${Math.random()}.sqlite`);
     gateway = new DatabaseGateway();
     gateway.open(dbPath);
     gateway.migrate();

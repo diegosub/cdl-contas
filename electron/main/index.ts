@@ -29,18 +29,18 @@ const unimed = new UnimedReceiptService(gateway);
 let backupConfigStore: BackupConfigStore | null = null;
 let backupService: BackupService | null = null;
 
-/** Override via SYSCONG_DB_PATH for tests / local tooling. */
+/** Override via SCONG_DB_PATH for tests / local tooling. */
 export function resolveDbPath(): string {
-  if (process.env['SYSCONG_DB_PATH']) {
-    return process.env['SYSCONG_DB_PATH'];
+  if (process.env['SCONG_DB_PATH']) {
+    return process.env['SCONG_DB_PATH'];
   }
-  return path.join(app.getPath('userData'), 'syscong.sqlite');
+  return path.join(app.getPath('userData'), 'scong.sqlite');
 }
 
-/** Override via SYSCONG_BACKUP_CONFIG_PATH for tests / local tooling. */
+/** Override via SCONG_BACKUP_CONFIG_PATH for tests / local tooling. */
 export function resolveBackupConfigPath(): string {
-  if (process.env['SYSCONG_BACKUP_CONFIG_PATH']) {
-    return process.env['SYSCONG_BACKUP_CONFIG_PATH'];
+  if (process.env['SCONG_BACKUP_CONFIG_PATH']) {
+    return process.env['SCONG_BACKUP_CONFIG_PATH'];
   }
   return path.join(app.getPath('userData'), 'backup-config.json');
 }
@@ -85,7 +85,7 @@ function createWindow(): void {
 
   win.maximize();
 
-  const indexHtml = path.join(__dirname, '../../../dist/syscong/browser/index.html');
+  const indexHtml = path.join(__dirname, '../../../dist/scong/browser/index.html');
   void win.loadFile(indexHtml);
 }
 

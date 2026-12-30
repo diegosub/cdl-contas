@@ -11,7 +11,7 @@ describe('CURRENT_SCHEMA_VERSION', () => {
   it('equals the highest migration version (today: 6) and matches a freshly migrated DB', () => {
     expect(CURRENT_SCHEMA_VERSION).toBe(6);
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syscong-schema-version-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scong-schema-version-'));
     const dbPath = path.join(dir, 'db.sqlite');
     const gateway = new DatabaseGateway();
     gateway.open(dbPath);
@@ -32,7 +32,7 @@ describe('isSqliteHeader / inspectSqliteFile', () => {
   let gateway: DatabaseGateway;
 
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'syscong-sqlite-validator-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scong-sqlite-validator-'));
     migratedDbPath = path.join(dir, 'migrated.sqlite');
     emptySqliteDbPath = path.join(dir, 'empty.sqlite');
     textFilePath = path.join(dir, 'not-a-db.txt');
@@ -58,7 +58,7 @@ describe('isSqliteHeader / inspectSqliteFile', () => {
     expect(isSqliteHeader(migratedDbPath)).toBe(true);
   });
 
-  it('inspectSqliteFile returns userVersion and hasCoreTables true for a migrated Syscong database', () => {
+  it('inspectSqliteFile returns userVersion and hasCoreTables true for a migrated Scong database', () => {
     const result = inspectSqliteFile(migratedDbPath);
     expect(result).toEqual({ userVersion: CURRENT_SCHEMA_VERSION, hasCoreTables: true });
   });

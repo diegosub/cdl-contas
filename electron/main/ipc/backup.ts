@@ -80,7 +80,7 @@ export function registerBackupIpc(auth: AuthService, backup: BackupService): voi
         properties: ['openFile'],
         title: 'Restaurar backup',
         filters: [
-          { name: 'Backup Syscong', extensions: ['sqlite'] },
+          { name: 'Backup Scong', extensions: ['sqlite'] },
           { name: 'Todos os arquivos', extensions: ['*'] },
         ],
       });

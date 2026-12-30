@@ -1,6 +1,6 @@
 # TASK-02 Visualização e Dashboards Specification
 
-**Source:** [`docs/tasks/TASK-02-visualizacao-dashboards.md`](../../../docs/tasks/TASK-02-visualizacao-dashboards.md) · TDD [`docs/TDD-syscong.md`](../../../docs/TDD-syscong.md)  
+**Source:** [`docs/tasks/TASK-02-visualizacao-dashboards.md`](../../../docs/tasks/TASK-02-visualizacao-dashboards.md) · TDD [`docs/TDD-scong.md`](../../../docs/TDD-scong.md)  
 **Scope tier:** Large / Complex  
 **Status:** Confirmed  
 **Depends on:** TASK-01 (`.specs/features/task-01-input/`) — Validated PASS

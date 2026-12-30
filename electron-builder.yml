@@ -1,12 +1,12 @@
-appId: com.syscong.app
-productName: Syscong
-copyright: Copyright © Syscong
+appId: com.scong.app
+productName: Scong
+copyright: Copyright © Scong
 directories:
   output: release
   buildResources: build
 files:
   - dist-electron/**/*
-  - dist/syscong/**/*
+  - dist/scong/**/*
   - package.json
 asarUnpack:
   - '**/*.{node,dylib}'

@@ -18,8 +18,8 @@ describe('BackupService', () => {
   let service: BackupService;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syscong-backup-service-'));
-    dbPath = path.join(tmpDir, 'syscong.sqlite');
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scong-backup-service-'));
+    dbPath = path.join(tmpDir, 'scong.sqlite');
     backupFolder = path.join(tmpDir, 'backups');
     fs.mkdirSync(backupFolder, { recursive: true });
 
@@ -92,7 +92,7 @@ describe('BackupService', () => {
 
     const result = await service.createBackup(now);
 
-    expect(result.fileName).toBe('syscong-backup-2026-08-01-085612.sqlite');
+    expect(result.fileName).toBe('scong-backup-2026-08-01-085612.sqlite');
     expect(result.filePath).toBe(path.join(backupFolder, result.fileName));
     expect(fs.existsSync(result.filePath)).toBe(true);
     expect(service.getStatus().lastBackupAt).toBe(now.toISOString());
@@ -169,7 +169,7 @@ describe('BackupService', () => {
       expect(() => gateway.getDb().prepare('SELECT 1').get()).not.toThrow();
     });
 
-    it('returns { userVersion } without throwing for a valid and compatible Syscong backup', () => {
+    it('returns { userVersion } without throwing for a valid and compatible Scong backup', () => {
       const validBackup = createMigratedDb('valid-backup.sqlite');
 
       const result = service.validateRestoreFile(validBackup);
@@ -223,7 +223,7 @@ describe('BackupService', () => {
 
       const safetyFiles = fs
         .readdirSync(backupFolder)
-        .filter((f) => f.startsWith('syscong-backup-pre-restore-'));
+        .filter((f) => f.startsWith('scong-backup-pre-restore-'));
       expect(safetyFiles.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -256,7 +256,7 @@ describe('BackupService', () => {
 
       await service.restore(externalBackup);
 
-      expect(fs.readdirSync(fallback).some((f) => f.startsWith('syscong-backup-pre-restore-'))).toBe(
+      expect(fs.readdirSync(fallback).some((f) => f.startsWith('scong-backup-pre-restore-'))).toBe(
         true,
       );
     });

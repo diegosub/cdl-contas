@@ -6,6 +6,6 @@ import type { IpcResult } from '../../../../shared/ipc/result';
 @Injectable({ providedIn: 'root' })
 export class MonthSummaryApi {
   get(input: MonthSummaryGetInput): Promise<IpcResult<MonthSummary>> {
-    return window.syscongApi.monthSummary.get(input);
+    return window.scongApi.monthSummary.get(input);
   }
 }

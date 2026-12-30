@@ -14,7 +14,7 @@ import { AuthApi } from '../../core/api/auth.api';
 
       <section class="panel">
         <p class="eyebrow">Offline · pessoal</p>
-        <h1>Syscong</h1>
+        <h1>Scong</h1>
         <p class="lede">Seu controle de gastos, direto na máquina — sem nuvem e sem ruído.</p>
 
         <form (ngSubmit)="onSubmit()">

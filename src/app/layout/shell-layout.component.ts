@@ -13,7 +13,7 @@ import { UnimedReminderStore } from '../features/unimed/unimed-reminder.store';
         <div class="brand">
           <span class="mark" aria-hidden="true"></span>
           <div>
-            <strong>Syscong</strong>
+            <strong>Scong</strong>
             <small>Controle de gastos</small>
           </div>
         </div>

@@ -6,14 +6,14 @@
 
 ## Problem Statement
 
-O Syscong V1 guarda toda a base em um único arquivo SQLite local (`userData/syscong.sqlite`), sem nenhum mecanismo de backup ou portabilidade. Se o usuário trocar de computador, reinstalar o SO ou apenas quiser uma cópia de segurança, os dados ficam presos ao dispositivo atual — não há como levar o histórico financeiro para outra máquina. Esta feature cria uma tela de Configurações onde o usuário define uma pasta de backup, dispara backups manuais e restaura uma base a partir de um arquivo de backup (o mesmo formato gerado pelo backup), viabilizando o uso do app em outros dispositivos.
+O Scong V1 guarda toda a base em um único arquivo SQLite local (`userData/scong.sqlite`), sem nenhum mecanismo de backup ou portabilidade. Se o usuário trocar de computador, reinstalar o SO ou apenas quiser uma cópia de segurança, os dados ficam presos ao dispositivo atual — não há como levar o histórico financeiro para outra máquina. Esta feature cria uma tela de Configurações onde o usuário define uma pasta de backup, dispara backups manuais e restaura uma base a partir de um arquivo de backup (o mesmo formato gerado pelo backup), viabilizando o uso do app em outros dispositivos.
 
 ## Goals
 
 - [ ] Usuário configura (e pode trocar) a pasta onde os backups serão salvos, via diálogo nativo do SO
 - [ ] Usuário dispara um backup manual e recebe uma cópia binária íntegra e consistente do banco atual, com nome único (timestamp), na pasta configurada
 - [ ] Usuário restaura a base a partir de um arquivo de backup escolhido livremente (qualquer pasta/dispositivo de origem), substituindo 100% dos dados atuais, com validação, confirmação explícita e rede de segurança (backup automático pré-restore + rollback em caso de erro)
-- [ ] Um backup gerado em um dispositivo pode ser restaurado em outra instalação do Syscong, preservando todos os dados
+- [ ] Um backup gerado em um dispositivo pode ser restaurado em outra instalação do Scong, preservando todos os dados
 
 ## Out of Scope
 
@@ -40,10 +40,10 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 | --------------------- | --------------- | --------- | ---------- |
 | Gatilho do backup | Somente manual, botão "Fazer backup agora" | Simplicidade V1; usuário decidiu explicitamente | y |
 | Onde persistir o caminho da pasta de backup configurada | Fora do banco, em arquivo de config do Electron em `userData` (não na tabela `settings` do SQLite) | Se ficasse dentro do banco, restaurar um backup de outro device sobrescreveria a config local deste device | y |
-| Formato/nome do arquivo de backup | Cópia binária consistente do `.sqlite` (via API de backup nativa do `better-sqlite3`, segura mesmo em modo WAL), nome `syscong-backup-AAAA-MM-DD-HHmmss.sqlite` | Simplicidade, sem dependências extras (zip), e uso da API oficial garante consistência sem lock manual | y |
+| Formato/nome do arquivo de backup | Cópia binária consistente do `.sqlite` (via API de backup nativa do `better-sqlite3`, segura mesmo em modo WAL), nome `scong-backup-AAAA-MM-DD-HHmmss.sqlite` | Simplicidade, sem dependências extras (zip), e uso da API oficial garante consistência sem lock manual | y |
 | Backup de segurança automático antes de um restore | Sim, sempre, na pasta de backup configurada (ou pasta padrão de fallback — ver abaixo) | Restore é destrutivo; precisa de rede de segurança / possibilidade de desfazer | y |
 | Como aplicar o restore após concluído | App fecha e reabre sozinho (`app.relaunch()` + `app.exit()`) | Conexão do banco é singleton aberta no boot; reabrir do zero é o caminho mais simples e seguro | y |
-| Validação do arquivo escolhido para restore | Estrita: assinatura de cabeçalho SQLite + presença das tabelas centrais do schema Syscong; se inválido, bloqueia e mantém base atual intacta | Evita corromper a base atual com um arquivo qualquer escolhido por engano | y |
+| Validação do arquivo escolhido para restore | Estrita: assinatura de cabeçalho SQLite + presença das tabelas centrais do schema Scong; se inválido, bloqueia e mantém base atual intacta | Evita corromper a base atual com um arquivo qualquer escolhido por engano | y |
 | Retenção de backups antigos na pasta | Manter todos, sem limpeza automática | Simplicidade V1; usuário decide quando limpar manualmente | y |
 | Nome da tela e rota | "Configurações" em `/configuracoes`, com link novo na navegação lateral (`shell-layout.component.ts`) | Consistente com nomenclatura em português das demais telas (Categorias, Cartões, Dashboards) | n — não discutido, default do agente |
 | Pasta de fallback para o backup de segurança pré-restore quando nenhuma pasta de backup está configurada | `userData/backups/` | Evita bloquear um restore urgente (ex.: reinstalação limpa em device novo) só por falta de config prévia | n — não discutido, default do agente |
@@ -60,7 +60,7 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 
 ### P1: Configurar pasta de backup ⭐ MVP
 
-**User Story**: Como usuário do Syscong, quero escolher em qual pasta os backups da minha base serão salvos, para saber sempre onde encontrar meus arquivos de backup.
+**User Story**: Como usuário do Scong, quero escolher em qual pasta os backups da minha base serão salvos, para saber sempre onde encontrar meus arquivos de backup.
 
 **Why P1**: Pré-requisito para qualquer backup manual funcionar.
 
@@ -78,13 +78,13 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 
 ### P1: Realizar backup manual ⭐ MVP
 
-**User Story**: Como usuário do Syscong, quero clicar em um botão e gerar uma cópia de segurança da minha base atual na pasta configurada, para poder levá-la a outro dispositivo ou me proteger de perda de dados.
+**User Story**: Como usuário do Scong, quero clicar em um botão e gerar uma cópia de segurança da minha base atual na pasta configurada, para poder levá-la a outro dispositivo ou me proteger de perda de dados.
 
 **Why P1**: É a entrega central da feature — sem isso não existe arquivo para restaurar em outro device.
 
 **Acceptance Criteria**:
 
-1. WHEN o usuário clica em "Fazer backup agora" com uma pasta válida configurada THEN o sistema SHALL gerar uma cópia binária consistente do banco atual (via API de backup do `better-sqlite3`, segura mesmo com `journal_mode = WAL`) na pasta configurada, com nome `syscong-backup-AAAA-MM-DD-HHmmss.sqlite`.
+1. WHEN o usuário clica em "Fazer backup agora" com uma pasta válida configurada THEN o sistema SHALL gerar uma cópia binária consistente do banco atual (via API de backup do `better-sqlite3`, segura mesmo com `journal_mode = WAL`) na pasta configurada, com nome `scong-backup-AAAA-MM-DD-HHmmss.sqlite`.
 2. WHEN o backup termina com sucesso THEN o sistema SHALL exibir uma mensagem de sucesso citando o nome do arquivo gerado.
 3. WHEN a pasta configurada não existe mais, não é gravável, ou não há espaço em disco suficiente THEN o sistema SHALL exibir uma mensagem de erro clara e SHALL manter o banco original intacto e em uso normal (nenhum estado inconsistente).
 4. WHEN dois backups são disparados dentro do mesmo segundo (mesmo nome de arquivo resultante) THEN o sistema SHALL sobrescrever o arquivo existente com esse nome.
@@ -95,18 +95,18 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 
 ### P1: Restaurar base de dados a partir de arquivo ⭐ MVP
 
-**User Story**: Como usuário do Syscong, quero restaurar minha base a partir de um arquivo de backup (gerado em qualquer dispositivo), para continuar usando o app com meu histórico completo em um computador novo ou após reinstalar.
+**User Story**: Como usuário do Scong, quero restaurar minha base a partir de um arquivo de backup (gerado em qualquer dispositivo), para continuar usando o app com meu histórico completo em um computador novo ou após reinstalar.
 
 **Why P1**: É o objetivo declarado da feature — usar o app em outros dispositivos restaurando a base.
 
 **Acceptance Criteria**:
 
 1. WHEN o usuário clica em "Restaurar backup" THEN o sistema SHALL abrir o diálogo nativo de seleção de arquivo, sugerindo o filtro `*.sqlite` mas permitindo escolher qualquer arquivo.
-2. WHEN o usuário seleciona um arquivo THEN o sistema SHALL validar que é um banco SQLite válido (assinatura de cabeçalho) e contém as tabelas centrais do schema Syscong (`users`, `categories`, `cards`, `expenses`, `settings`); WHEN a validação falhar THEN o sistema SHALL exibir um erro claro, abortar a operação e manter a base atual intacta e em uso.
+2. WHEN o usuário seleciona um arquivo THEN o sistema SHALL validar que é um banco SQLite válido (assinatura de cabeçalho) e contém as tabelas centrais do schema Scong (`users`, `categories`, `cards`, `expenses`, `settings`); WHEN a validação falhar THEN o sistema SHALL exibir um erro claro, abortar a operação e manter a base atual intacta e em uso.
 3. WHEN o arquivo escolhido é exatamente o arquivo do banco atualmente em uso (mesmo caminho resolvido) THEN o sistema SHALL tratar como no-op seguro, avisando o usuário sem executar nenhuma alteração.
 4. WHEN o arquivo escolhido tem `user_version` (versão de schema) maior do que a versão suportada pela instalação atual do app THEN o sistema SHALL bloquear a restauração com mensagem explicando que é necessário atualizar o app antes de restaurar esse arquivo.
 5. WHEN o arquivo é válido e compatível THEN o sistema SHALL exibir uma confirmação explícita informando que todos os dados atuais serão substituídos permanentemente, exigindo confirmação do usuário antes de prosseguir.
-6. WHEN o usuário confirma a restauração THEN o sistema SHALL primeiro gerar um backup de segurança automático da base atual (nome `syscong-backup-pre-restore-AAAA-MM-DD-HHmmss.sqlite`) na pasta de backup configurada, ou em `userData/backups/` caso nenhuma pasta esteja configurada.
+6. WHEN o usuário confirma a restauração THEN o sistema SHALL primeiro gerar um backup de segurança automático da base atual (nome `scong-backup-pre-restore-AAAA-MM-DD-HHmmss.sqlite`) na pasta de backup configurada, ou em `userData/backups/` caso nenhuma pasta esteja configurada.
 7. WHEN o backup de segurança é concluído THEN o sistema SHALL fechar a conexão atual do banco, substituir o arquivo do banco principal pelo conteúdo do arquivo escolhido, reabrir a conexão e aplicar as migrations pendentes para elevar o schema restaurado até a versão atual do app.
 8. WHEN a restauração e as migrations terminam com sucesso THEN o sistema SHALL fechar e reabrir automaticamente o aplicativo para aplicar o estado restaurado (sessão de login reiniciada, conforme comportamento padrão de cold start).
 9. WHEN ocorrer qualquer erro durante a substituição do arquivo ou durante as migrations do arquivo restaurado THEN o sistema SHALL reverter automaticamente para o backup de segurança gerado no passo 6, preservando a base original íntegra e utilizável, e SHALL exibir uma mensagem de erro ao usuário.
@@ -118,7 +118,7 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 
 ### P2: Acesso rápido à pasta de backups
 
-**User Story**: Como usuário do Syscong, quero um atalho para abrir a pasta de backups configurada no explorador de arquivos do meu sistema, para localizar e copiar os arquivos facilmente.
+**User Story**: Como usuário do Scong, quero um atalho para abrir a pasta de backups configurada no explorador de arquivos do meu sistema, para localizar e copiar os arquivos facilmente.
 
 **Why P2**: Conveniência — não bloqueia o fluxo central de backup/restore, mas reduz atrito para levar o arquivo a outro dispositivo.
 
@@ -133,7 +133,7 @@ Every ambiguity is resolved or recorded here — nothing is left silently unclea
 
 ### P3: Ver data do último backup
 
-**User Story**: Como usuário do Syscong, quero ver quando foi meu último backup, para saber se preciso gerar um novo antes de trocar de dispositivo.
+**User Story**: Como usuário do Scong, quero ver quando foi meu último backup, para saber se preciso gerar um novo antes de trocar de dispositivo.
 
 **Why P3**: Informação útil, mas não bloqueia o uso da feature principal.
 
@@ -190,6 +190,6 @@ Each requirement gets a unique ID for tracking across design, tasks, and validat
 How we know the feature is successful:
 
 - [ ] Usuário configura a pasta de backup e gera um backup manual em menos de 10 segundos, sem erros
-- [ ] Um arquivo de backup gerado neste app pode ser restaurado em outra instalação limpa do Syscong, preservando 100% dos dados de negócio (categorias, cartões, despesas, faturas, settings)
+- [ ] Um arquivo de backup gerado neste app pode ser restaurado em outra instalação limpa do Scong, preservando 100% dos dados de negócio (categorias, cartões, despesas, faturas, settings)
 - [ ] Nenhum cenário de erro durante o restore deixa a base atual em estado corrompido ou inutilizável (rollback automático sempre funciona)
 - [ ] Zero regressão nas telas e fluxos existentes (Categorias, Cartões, Mês, Dashboards)

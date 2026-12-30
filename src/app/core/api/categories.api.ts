@@ -9,18 +9,18 @@ import type { IpcResult } from '../../../../shared/ipc/result';
 @Injectable({ providedIn: 'root' })
 export class CategoriesApi {
   list(): Promise<IpcResult<Category[]>> {
-    return window.syscongApi.categories.list();
+    return window.scongApi.categories.list();
   }
 
   create(input: CategoryCreateInput): Promise<IpcResult<Category>> {
-    return window.syscongApi.categories.create(input);
+    return window.scongApi.categories.create(input);
   }
 
   update(id: string, input: CategoryUpdateInput): Promise<IpcResult<Category>> {
-    return window.syscongApi.categories.update(id, input);
+    return window.scongApi.categories.update(id, input);
   }
 
   delete(id: string): Promise<IpcResult<void>> {
-    return window.syscongApi.categories.delete(id);
+    return window.scongApi.categories.delete(id);
   }
 }

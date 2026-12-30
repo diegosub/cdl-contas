@@ -89,13 +89,13 @@ export class BackupService {
     if (!hasCoreTables) {
       throw new DomainError(
         'RESTORE_INVALID_FILE',
-        'O arquivo selecionado não contém as tabelas do Syscong',
+        'O arquivo selecionado não contém as tabelas do Scong',
       );
     }
     if (userVersion > CURRENT_SCHEMA_VERSION) {
       throw new DomainError(
         'RESTORE_SCHEMA_TOO_NEW',
-        'É necessário atualizar o Syscong antes de restaurar este arquivo',
+        'É necessário atualizar o Scong antes de restaurar este arquivo',
       );
     }
 

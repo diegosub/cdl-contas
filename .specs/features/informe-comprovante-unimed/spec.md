@@ -6,7 +6,7 @@
 
 ## Problem Statement
 
-Todo mês o usuário precisa informar o comprovante Unimed à empresa. Sem um recado persistente no Syscong, isso depende de memória e é fácil esquecer. Esta feature cria um registro mensal (pendente / informado / não informado), garante o pendente do mês atual ao entrar no sistema, e deixa a pendência visível no item de menu Unimed.
+Todo mês o usuário precisa informar o comprovante Unimed à empresa. Sem um recado persistente no Scong, isso depende de memória e é fácil esquecer. Esta feature cria um registro mensal (pendente / informado / não informado), garante o pendente do mês atual ao entrar no sistema, e deixa a pendência visível no item de menu Unimed.
 
 ## Goals
 

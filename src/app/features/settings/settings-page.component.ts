@@ -9,7 +9,7 @@ import { BackupApi } from '../../core/api/backup.api';
   template: `
     <section class="page settings-page">
       <h2>Configurações</h2>
-      <p class="lead">Backup e restauração da base de dados para usar o Syscong em outros dispositivos.</p>
+      <p class="lead">Backup e restauração da base de dados para usar o Scong em outros dispositivos.</p>
 
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
@@ -57,7 +57,7 @@ import { BackupApi } from '../../core/api/backup.api';
       <div class="panel">
         <h3>Restaurar backup</h3>
         <p class="muted">
-          Selecione um arquivo <code>.sqlite</code> gerado pelo Syscong. Todos os dados atuais serão
+          Selecione um arquivo <code>.sqlite</code> gerado pelo Scong. Todos os dados atuais serão
           substituídos.
         </p>
 
@@ -294,9 +294,9 @@ export class SettingsPageComponent implements OnInit {
       case 'RESTORE_SAME_FILE':
         return 'O arquivo selecionado é o mesmo banco de dados atualmente em uso.';
       case 'RESTORE_INVALID_FILE':
-        return 'Arquivo inválido. Selecione um backup Syscong (.sqlite).';
+        return 'Arquivo inválido. Selecione um backup Scong (.sqlite).';
       case 'RESTORE_SCHEMA_TOO_NEW':
-        return 'Este backup requer uma versão mais recente do Syscong. Atualize o app antes de restaurar.';
+        return 'Este backup requer uma versão mais recente do Scong. Atualize o app antes de restaurar.';
       case 'RESTORE_FAILED':
         return 'Falha ao restaurar. A base original foi mantida.';
       default:

@@ -11,26 +11,26 @@ import type {
 @Injectable({ providedIn: 'root' })
 export class BackupApi {
   getStatus(): Promise<IpcResult<BackupStatus>> {
-    return window.syscongApi.backup.getStatus();
+    return window.scongApi.backup.getStatus();
   }
 
   chooseFolder(): Promise<IpcResult<BackupChooseFolderResult>> {
-    return window.syscongApi.backup.chooseFolder();
+    return window.scongApi.backup.chooseFolder();
   }
 
   createBackup(): Promise<IpcResult<BackupCreateResult>> {
-    return window.syscongApi.backup.createBackup();
+    return window.scongApi.backup.createBackup();
   }
 
   chooseRestoreFile(): Promise<IpcResult<BackupChooseRestoreFileResult>> {
-    return window.syscongApi.backup.chooseRestoreFile();
+    return window.scongApi.backup.chooseRestoreFile();
   }
 
   executeRestore(input: BackupRestoreInput): Promise<IpcResult<{ ok: true }>> {
-    return window.syscongApi.backup.executeRestore(input);
+    return window.scongApi.backup.executeRestore(input);
   }
 
   openBackupFolder(): Promise<IpcResult<{ ok: true }>> {
-    return window.syscongApi.backup.openBackupFolder();
+    return window.scongApi.backup.openBackupFolder();
   }
 }

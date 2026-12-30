@@ -11,7 +11,7 @@ export class AuthApi {
   }
 
   async login(username: string, password: string): Promise<IpcResult<AuthLoginData>> {
-    const result = await window.syscongApi.auth.login({ username, password });
+    const result = await window.scongApi.auth.login({ username, password });
     if (result.ok && result.data.ok) {
       this.authenticated.set(true);
     } else {
@@ -22,7 +22,7 @@ export class AuthApi {
 
   async logout(): Promise<void> {
     try {
-      await window.syscongApi.auth.logout();
+      await window.scongApi.auth.logout();
     } finally {
       this.authenticated.set(false);
     }

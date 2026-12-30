@@ -6,10 +6,10 @@ import type { IpcResult } from '../../../../shared/ipc/result';
 @Injectable({ providedIn: 'root' })
 export class SettingsApi {
   get(): Promise<IpcResult<Settings>> {
-    return window.syscongApi.settings.get();
+    return window.scongApi.settings.get();
   }
 
   update(input: SettingsUpdateInput): Promise<IpcResult<Settings>> {
-    return window.syscongApi.settings.update(input);
+    return window.scongApi.settings.update(input);
   }
 }
