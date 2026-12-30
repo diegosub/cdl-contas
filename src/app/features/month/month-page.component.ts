@@ -9,6 +9,14 @@ import type {
   MonthSummary,
   SimpleExpenseRow,
 } from '../../../../shared/models';
+import {
+  afterEnterSave,
+  beginSave,
+  buildCreateInput,
+  openLine,
+  type QuickLineDraft,
+  type QuickLineState,
+} from '../../../../shared/quick-card-expense';
 import { CardsApi } from '../../core/api/cards.api';
 import { CategoriesApi } from '../../core/api/categories.api';
 import { ExpensesApi } from '../../core/api/expenses.api';
@@ -256,12 +264,48 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
                       >
                         Importar CSV
                       </button>
-                      <button type="button" class="add-card" (click)="openCardModal()">
-                        + Despesa
-                      </button>
+                      @if (!quickLine().open) {
+                        <button type="button" class="add-card" (click)="openQuickLine()">
+                          + Despesa
+                        </button>
+                      } @else {
+                        <button type="button" class="add-card">Concluir</button>
+                      }
                     </div>
                   </div>
                 </header>
+
+                @if (quickLine().open) {
+                  <div class="quick-expense-line" (keydown.enter)="saveQuickLine()">
+                    <select
+                      aria-label="Categoria da despesa"
+                      [ngModel]="quickLine().draft.categoryId"
+                      (ngModelChange)="updateQuickDraft({ categoryId: $event })"
+                      id="quick-card-category"
+                    >
+                      <option value="">Categoria</option>
+                      @for (category of categories(); track category.id) {
+                        <option [value]="category.id">{{ category.name }}</option>
+                      }
+                    </select>
+                    <input
+                      id="quick-card-description"
+                      aria-label="Descrição da despesa"
+                      placeholder="Descrição"
+                      type="text"
+                      [ngModel]="quickLine().draft.description"
+                      (ngModelChange)="updateQuickDraft({ description: $event })"
+                    />
+                    <input
+                      aria-label="Valor da despesa"
+                      placeholder="Valor"
+                      type="text"
+                      inputmode="decimal"
+                      [ngModel]="quickLine().draft.amount"
+                      (ngModelChange)="updateQuickDraft({ amount: $event })"
+                    />
+                  </div>
+                }
 
                 <div class="table-head">
                   <span aria-hidden="true"></span>
@@ -882,6 +926,23 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
       color: var(--ink-muted);
       font-size: 0.92rem;
     }
+    .quick-expense-line {
+      display: grid;
+      grid-template-columns: minmax(7rem, 0.8fr) minmax(10rem, 1.5fr) minmax(7rem, 0.8fr);
+      gap: 0.5rem;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--line, rgba(40, 50, 55, 0.12));
+    }
+    .quick-expense-line input,
+    .quick-expense-line select {
+      min-width: 0;
+      padding: 0.5rem 0.6rem;
+      border: 1px solid rgba(40, 50, 55, 0.2);
+      border-radius: 7px;
+      background: var(--surface, #fff);
+      color: var(--ink, #222);
+      font: inherit;
+    }
   `,
 })
 export class MonthPageComponent implements OnInit {
@@ -895,6 +956,13 @@ export class MonthPageComponent implements OnInit {
   readonly importModalOpen = signal(false);
   readonly categories = signal<Category[]>([]);
   readonly categoryPickerExpenseId = signal<string | null>(null);
+  readonly quickLine = signal<QuickLineState>({
+    open: false,
+    draft: { categoryId: '', description: '', amount: '' },
+    saving: false,
+    message: null,
+    focus: null,
+  });
 
   spendingLimit = 0;
   income = 0;
@@ -1056,6 +1124,43 @@ export class MonthPageComponent implements OnInit {
   openSimpleModal(): void {
     this.editingDraft.set(null);
     this.modalMode.set('simple');
+  }
+
+  openQuickLine(): void {
+    this.quickLine.set(openLine());
+    setTimeout(() => document.getElementById('quick-card-description')?.focus());
+  }
+
+  updateQuickDraft(update: Partial<QuickLineDraft>): void {
+    const current = this.quickLine();
+    if (current.saving) return;
+    this.quickLine.set({ ...current, draft: { ...current.draft, ...update } });
+  }
+
+  async saveQuickLine(): Promise<void> {
+    const current = this.quickLine();
+    const cardId = this.selectedCardId();
+    if (!cardId || !current.open) return;
+    if (!current.draft.categoryId || !current.draft.description.trim() || !current.draft.amount.trim()) {
+      return;
+    }
+    const amount = Number(current.draft.amount.trim());
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return;
+    }
+    const saving = beginSave(current);
+    if (saving === 'ignored') return;
+    this.quickLine.set(saving);
+    const result = await this.expensesApi.create(
+      buildCreateInput(current.draft, cardId, this.yearMonth()),
+    );
+    if (!result.ok) {
+      this.error.set(result.error.message);
+      return;
+    }
+    this.quickLine.set(afterEnterSave(saving));
+    setTimeout(() => document.getElementById('quick-card-category')?.focus());
+    await this.refresh();
   }
 
   categoryColor(categoryId: string): string {

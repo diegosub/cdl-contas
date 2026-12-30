@@ -1,0 +1,29 @@
+# Cadastro rápido de despesa de cartão Tasks
+
+**Approved**: 2026-12-30 - user: "vamos usar o [Bot: Dev](bot:337bded4-7115-4d4d-a99d-8658e4be6ad5) para implementar as tasks, quero que cada slice seja uma sessão e o agente seja o [Bot: Dev](bot:337bded4-7115-4d4d-a99d-8658e4be6ad5)"
+**Design**: `.specs/features/cadastro-rapido-cartao/design.md`
+**Slice gate**: `npx vitest run electron/main/domain/quick-card-expense.spec.ts`
+**Run all**: `npx vitest run --reporter=verbose electron/main/domain/quick-card-expense.spec.ts`
+**Build**: `npm run build; npm test`
+
+## Slices
+
+- [x] **S1** Abrir a linha e gravar a primeira despesa de cartão com Enter - QEXP-01, QEXP-05, QEXP-06, QEXP-08
+  Where: `shared/quick-card-expense.ts`, `electron/main/domain/quick-card-expense.spec.ts`, `src/app/features/month/month-page.component.ts`
+- [ ] **S2** Sem cartão, sem modal de criação, edição e despesa simples intactas - QEXP-02, QEXP-03, QEXP-04, QEXP-22
+- [ ] **S3** Recusar rascunho incompleto e falha de gravação - QEXP-09, QEXP-10, QEXP-11, QEXP-12
+- [ ] **S4** Concluir vazio ou completo, e ignorar gravação duplicada - QEXP-13, QEXP-14, QEXP-15, QEXP-16
+- [ ] **S5** Concluir parcial e travar cartão, mês e CSV - QEXP-17, QEXP-18, QEXP-19, QEXP-20
+- [ ] **S6** Totais, fatura paga e só os três campos da linha - QEXP-07, QEXP-21, QEXP-23
+  Where: `electron/main/domain/quick-card-expense.spec.ts` também afirma fatura e resumo do mês via `ExpenseService`, `CardService` e `MonthSummaryService`
+
+## Checks
+
+**C1** - Caminhada da tela Controle: + abre a linha, Enter grava, Concluir fecha, troca de cartão/mês/CSV bloqueada (QEXP-01, QEXP-08, QEXP-14, QEXP-18)
+Proof: walk on `/month` after login, card selected
+
+## Handoff
+
+**Settled mid-build:** none
+**Dispatched:** S1 to Bot Dev, new chat, 2026-12-30
+**Walked:** none
