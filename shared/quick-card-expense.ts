@@ -29,8 +29,22 @@ export function openLine(): QuickLineState {
 }
 
 export function isComplete(draft: QuickLineDraft): boolean {
+  return missingMessage(draft) === null;
+}
+
+export function missingMessage(draft: QuickLineDraft): string | null {
+  if (!draft.categoryId) return 'Informe a categoria';
+  if (!draft.description.trim()) return 'Informe a descrição';
   const amount = Number(draft.amount.trim());
-  return Boolean(draft.categoryId && draft.description.trim()) && Number.isFinite(amount) && amount > 0;
+  if (!draft.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
+    return 'Informe um valor maior que zero';
+  }
+  return null;
+}
+
+export function classifyDraft(draft: QuickLineDraft): 'empty' | 'partial' | 'complete' {
+  if (!draft.categoryId && !draft.description.trim() && !draft.amount.trim()) return 'empty';
+  return missingMessage(draft) === null ? 'complete' : 'partial';
 }
 
 export function buildCreateInput(
@@ -65,4 +79,8 @@ export function afterEnterSave(state: QuickLineState): QuickLineState {
     message: null,
     focus: 'category',
   };
+}
+
+export function saveFailed(state: QuickLineState, message: string): QuickLineState {
+  return { ...state, saving: false, message };
 }

@@ -3,7 +3,10 @@ import {
   afterEnterSave,
   beginSave,
   buildCreateInput,
+  classifyDraft,
+  missingMessage,
   openLine,
+  saveFailed,
 } from '../../../shared/quick-card-expense';
 
 describe('quick card expense', () => {
@@ -49,6 +52,43 @@ describe('quick card expense', () => {
       saving: false,
       message: null,
       focus: 'category',
+    });
+  });
+
+  it('QEXP-09 asks for the category before validating the other fields', () => {
+    const draft = { categoryId: '', description: '', amount: '' };
+    expect(missingMessage(draft)).toBe('Informe a categoria');
+    expect(classifyDraft(draft)).toBe('empty');
+  });
+
+  it('QEXP-10 asks for a non-empty trimmed description after category is selected', () => {
+    expect(
+      missingMessage({ categoryId: 'cat-1', description: '  ', amount: '12' }),
+    ).toBe('Informe a descrição');
+  });
+
+  it('QEXP-11 asks for an amount greater than zero for invalid amount text', () => {
+    const validText = { categoryId: 'cat-1', description: 'Almoço' };
+    for (const amount of ['', 'abc', '0', '-1']) {
+      expect(missingMessage({ ...validText, amount })).toBe(
+        'Informe um valor maior que zero',
+      );
+    }
+    expect(classifyDraft({ ...validText, amount: '12' })).toBe('complete');
+  });
+
+  it('QEXP-12 keeps the draft and clears saving after create failure', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '42.50' },
+    };
+    const saving = beginSave(state);
+    expect(saving).not.toBe('ignored');
+    if (saving === 'ignored') return;
+    expect(saveFailed(saving, 'Falha ao gravar')).toEqual({
+      ...state,
+      saving: false,
+      message: 'Falha ao gravar',
     });
   });
 });

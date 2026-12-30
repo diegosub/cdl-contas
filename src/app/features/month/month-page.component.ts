@@ -13,7 +13,9 @@ import {
   afterEnterSave,
   beginSave,
   buildCreateInput,
+  missingMessage,
   openLine,
+  saveFailed,
   type QuickLineDraft,
   type QuickLineState,
 } from '../../../../shared/quick-card-expense';
@@ -305,6 +307,9 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
                       (ngModelChange)="updateQuickDraft({ amount: $event })"
                     />
                   </div>
+                  @if (quickLine().message) {
+                    <p class="error" role="alert">{{ quickLine().message }}</p>
+                  }
                 }
 
                 <div class="table-head">
@@ -1142,11 +1147,9 @@ export class MonthPageComponent implements OnInit {
     const current = this.quickLine();
     const cardId = this.selectedCardId();
     if (!cardId || !current.open) return;
-    if (!current.draft.categoryId || !current.draft.description.trim() || !current.draft.amount.trim()) {
-      return;
-    }
-    const amount = Number(current.draft.amount.trim());
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const message = missingMessage(current.draft);
+    if (message) {
+      this.quickLine.set({ ...current, message });
       return;
     }
     const saving = beginSave(current);
@@ -1156,7 +1159,7 @@ export class MonthPageComponent implements OnInit {
       buildCreateInput(current.draft, cardId, this.yearMonth()),
     );
     if (!result.ok) {
-      this.error.set(result.error.message);
+      this.quickLine.set(saveFailed(saving, result.error.message));
       return;
     }
     this.quickLine.set(afterEnterSave(saving));
