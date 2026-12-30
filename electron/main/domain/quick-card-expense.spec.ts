@@ -309,6 +309,43 @@ describe('quick card expense', () => {
     expect(state).toMatchObject({ open: true, draft: { description: 'Almoço' } });
   });
 
+  it('CTRL-22 concludes an empty line by closing without creating an expense', () => {
+    expect(conclude(openLine())).toBe('close');
+    expect(afterConcludeSave()).toMatchObject({ open: false, message: null });
+  });
+
+  it('CTRL-22 concludes a complete line by saving the normalized decimal amount', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '10,50' },
+    };
+
+    expect(conclude(state)).toBe('save');
+    expect(buildCreateInput(state.draft, 'card-1', '2026-12')).toMatchObject({
+      type: 'card',
+      cardId: 'card-1',
+      yearMonth: '2026-12',
+      categoryId: 'cat-1',
+      description: 'Almoço',
+      amount: 10.5,
+    });
+    expect(afterConcludeSave()).toMatchObject({ open: false, message: null });
+  });
+
+  it('CTRL-22 keeps a partial line open and reports the first missing field', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: '', description: 'Almoço', amount: '10,50' },
+    };
+
+    expect(conclude(state)).toBe('blocked');
+    expect(missingMessage(state.draft)).toBe('Informe a categoria');
+    expect(state).toMatchObject({
+      open: true,
+      draft: { categoryId: '', description: 'Almoço', amount: '10,50' },
+    });
+  });
+
   it('CTRL-13 cancels the open line so selecting another card can proceed', () => {
     const state = {
       ...openLine(),
