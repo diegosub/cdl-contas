@@ -10,7 +10,7 @@
 
 - [x] **S1** Abrir a linha e gravar a primeira despesa de cartão com Enter - QEXP-01, QEXP-05, QEXP-06, QEXP-08
   Where: `shared/quick-card-expense.ts`, `electron/main/domain/quick-card-expense.spec.ts`, `src/app/features/month/month-page.component.ts`
-- [ ] **S2** Sem cartão, sem modal de criação, edição e despesa simples intactas - QEXP-02, QEXP-03, QEXP-04, QEXP-22
+- [x] **S2** Sem cartão, sem modal de criação, edição e despesa simples intactas - QEXP-02, QEXP-03, QEXP-04, QEXP-22
 - [ ] **S3** Recusar rascunho incompleto e falha de gravação - QEXP-09, QEXP-10, QEXP-11, QEXP-12
 - [ ] **S4** Concluir vazio ou completo, e ignorar gravação duplicada - QEXP-13, QEXP-14, QEXP-15, QEXP-16
 - [ ] **S5** Concluir parcial e travar cartão, mês e CSV - QEXP-17, QEXP-18, QEXP-19, QEXP-20
@@ -25,5 +25,5 @@ Proof: walk on `/month` after login, card selected
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** S1 to Bot Dev, new chat, 2026-12-30
-**Walked:** none
+**Dispatched:** S2 to Bot Dev, new chat, 2026-12-30
+**Walked:** S1 on copied DB after d010365: + opens the line and focuses description; Enter saves S1 walk foco on Nubank; the new empty line focuses category.

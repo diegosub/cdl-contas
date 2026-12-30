@@ -405,7 +405,8 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
       />
     }
 
-    @if (modalMode(); as mode) {
+    @if (modalMode() === 'simple' || (modalMode() === 'card' && editingDraft())) {
+      @let mode = modalMode()!;
       <app-expense-create-modal
         [mode]="mode"
         [yearMonth]="yearMonth()"
@@ -1205,15 +1206,6 @@ export class MonthPageComponent implements OnInit {
   async onInvoiceImported(): Promise<void> {
     this.closeImportModal();
     await this.refresh();
-  }
-
-  openCardModal(): void {
-    if (!this.selectedCardId()) {
-      this.error.set('Selecione um cartão');
-      return;
-    }
-    this.editingDraft.set(null);
-    this.modalMode.set('card');
   }
 
   openEditSimple(exp: SimpleExpenseRow): void {
