@@ -19,7 +19,7 @@
   Gate also runs: `npx vitest run electron/main/domain/quick-card-expense.spec.ts`
 - [x] **S6** Deixar cartão, mês, CSV, pagar e estornar seguirem depois do cancelamento - CTRL-13, CTRL-14, CTRL-15, CTRL-16
 - [x] **S7** Abrir despesa simples e edição, e preservar Concluir e o interior da linha - CTRL-17, CTRL-18, CTRL-21, CTRL-22
-- [ ] **S8** Ignorar o clique fora enquanto a gravação da linha está em curso - CTRL-23
+- [x] **S8** Ignorar o clique fora enquanto a gravação da linha está em curso - CTRL-23
 
 ## Checks
 

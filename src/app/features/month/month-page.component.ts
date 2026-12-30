@@ -992,7 +992,13 @@ export class MonthPageComponent implements OnInit, OnDestroy {
       target.closest(
         '.quick-expense-line, .quick-expense-line-error, [data-quick-line-conclude]',
       ) !== null;
-    const result = outsideClick(this.quickLine(), inside);
+    const state = this.quickLine();
+    if (state.saving && !inside) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const result = outsideClick(state, inside);
     if (result !== 'ignored') this.quickLine.set(result);
   };
 

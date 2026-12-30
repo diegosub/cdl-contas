@@ -346,6 +346,18 @@ describe('quick card expense', () => {
     });
   });
 
+  it('CTRL-23 ignores an outside click while the line is saving', () => {
+    const saving = beginSave({
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '10,50' },
+    });
+    expect(saving).not.toBe('ignored');
+    if (saving === 'ignored') return;
+
+    expect(outsideClick(saving, false)).toBe('ignored');
+    expect(saving).toMatchObject({ open: true, saving: true });
+  });
+
   it('CTRL-13 cancels the open line so selecting another card can proceed', () => {
     const state = {
       ...openLine(),
