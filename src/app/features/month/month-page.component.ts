@@ -1128,7 +1128,7 @@ export class MonthPageComponent implements OnInit {
 
   openQuickLine(): void {
     this.quickLine.set(openLine());
-    setTimeout(() => document.getElementById('quick-card-description')?.focus());
+    requestAnimationFrame(() => document.getElementById('quick-card-description')?.focus());
   }
 
   updateQuickDraft(update: Partial<QuickLineDraft>): void {
