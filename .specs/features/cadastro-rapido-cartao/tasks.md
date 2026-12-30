@@ -12,7 +12,7 @@
   Where: `shared/quick-card-expense.ts`, `electron/main/domain/quick-card-expense.spec.ts`, `src/app/features/month/month-page.component.ts`
 - [x] **S2** Sem cartão, sem modal de criação, edição e despesa simples intactas - QEXP-02, QEXP-03, QEXP-04, QEXP-22
 - [x] **S3** Recusar rascunho incompleto e falha de gravação - QEXP-09, QEXP-10, QEXP-11, QEXP-12
-- [ ] **S4** Concluir vazio ou completo, e ignorar gravação duplicada - QEXP-13, QEXP-14, QEXP-15, QEXP-16
+- [x] **S4** Concluir vazio ou completo, e ignorar gravação duplicada - QEXP-13, QEXP-14, QEXP-15, QEXP-16
 - [ ] **S5** Concluir parcial e travar cartão, mês e CSV - QEXP-17, QEXP-18, QEXP-19, QEXP-20
 - [ ] **S6** Totais, fatura paga e só os três campos da linha - QEXP-07, QEXP-21, QEXP-23
   Where: `electron/main/domain/quick-card-expense.spec.ts` também afirma fatura e resumo do mês via `ExpenseService`, `CardService` e `MonthSummaryService`
@@ -25,5 +25,5 @@ Proof: walk on `/month` after login, card selected
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** S3 to Bot Dev, chat 6fa3d371-b38c-42b8-8e58-cc385158b2aa, 2026-12-30
-**Walked:** S1 on copied DB after d010365: + opens the line and focuses description; Enter saves S1 walk foco on Nubank; the new empty line focuses category. S2 on test sqlite copies after 9459aeb: with no active cards the panel shows "Selecione um cartão para ver a fatura" and no quick line; + on Nubank opens the line and not "Nova despesa no cartão"; click on Pague Menos opens "Editar despesa no cartão"; + Despesa simples opens "Nova despesa simples".
+**Dispatched:** S4 to Bot Dev, chat 5e7712fa-e400-4887-a00a-02bf1f384c91, 2026-12-30
+**Walked:** S1 on copied DB after d010365: + opens the line and focuses description; Enter saves S1 walk foco on Nubank; the new empty line focuses category. S2 on test sqlite copies after 9459aeb: with no active cards the panel shows "Selecione um cartão para ver a fatura" and no quick line; + on Nubank opens the line and not "Nova despesa no cartão"; click on Pague Menos opens "Editar despesa no cartão"; + Despesa simples opens "Nova despesa simples". S3 on /tmp/scong-s3-walk.sqlite after 8635dd0: Enter with empty category shows "Informe a categoria"; with category and blank description shows "Informe a descrição"; with amount empty, 0 or abc shows "Informe um valor maior que zero"; after the category was removed from the test DB, Enter shows "Categoria não encontrada: cat-s3" and keeps the draft; the invoice stayed empty.

@@ -11,8 +11,10 @@ import type {
 } from '../../../../shared/models';
 import {
   afterEnterSave,
+  afterConcludeSave,
   beginSave,
   buildCreateInput,
+  conclude,
   missingMessage,
   openLine,
   saveFailed,
@@ -271,7 +273,9 @@ function shiftYearMonth(yearMonth: string, delta: number): string {
                           + Despesa
                         </button>
                       } @else {
-                        <button type="button" class="add-card">Concluir</button>
+                        <button type="button" class="add-card" (click)="concludeQuickLine()">
+                          Concluir
+                        </button>
                       }
                     </div>
                   </div>
@@ -1164,6 +1168,35 @@ export class MonthPageComponent implements OnInit {
     }
     this.quickLine.set(afterEnterSave(saving));
     setTimeout(() => document.getElementById('quick-card-category')?.focus());
+    await this.refresh();
+  }
+
+  async concludeQuickLine(): Promise<void> {
+    const current = this.quickLine();
+    const action = conclude(current);
+    if (action === 'ignored') return;
+    if (action === 'close') {
+      this.quickLine.set(afterConcludeSave());
+      return;
+    }
+    if (action === 'blocked') {
+      this.quickLine.set({ ...current, message: missingMessage(current.draft) });
+      return;
+    }
+
+    const cardId = this.selectedCardId();
+    if (!cardId) return;
+    const saving = beginSave(current);
+    if (saving === 'ignored') return;
+    this.quickLine.set(saving);
+    const result = await this.expensesApi.create(
+      buildCreateInput(current.draft, cardId, this.yearMonth()),
+    );
+    if (!result.ok) {
+      this.quickLine.set(saveFailed(saving, result.error.message));
+      return;
+    }
+    this.quickLine.set(afterConcludeSave());
     await this.refresh();
   }
 

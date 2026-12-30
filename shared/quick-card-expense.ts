@@ -84,3 +84,20 @@ export function afterEnterSave(state: QuickLineState): QuickLineState {
 export function saveFailed(state: QuickLineState, message: string): QuickLineState {
   return { ...state, saving: false, message };
 }
+
+export function conclude(state: QuickLineState): 'close' | 'save' | 'blocked' | 'ignored' {
+  if (!state.open || state.saving) return 'ignored';
+  const classification = classifyDraft(state.draft);
+  if (classification === 'empty') return 'close';
+  return classification === 'complete' ? 'save' : 'blocked';
+}
+
+export function afterConcludeSave(): QuickLineState {
+  return {
+    open: false,
+    draft: emptyDraft(),
+    saving: false,
+    message: null,
+    focus: null,
+  };
+}

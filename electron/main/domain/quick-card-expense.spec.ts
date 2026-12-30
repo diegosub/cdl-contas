@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  afterConcludeSave,
   afterEnterSave,
   beginSave,
   buildCreateInput,
   classifyDraft,
+  conclude,
   missingMessage,
   openLine,
   saveFailed,
@@ -89,6 +91,55 @@ describe('quick card expense', () => {
       ...state,
       saving: false,
       message: 'Falha ao gravar',
+    });
+  });
+
+  it('QEXP-13 ignores conclude while a save is already in progress', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: 'Almoço', amount: '42.50' },
+    };
+    const saving = beginSave(state);
+    expect(saving).not.toBe('ignored');
+    if (saving === 'ignored') return;
+    expect(conclude(saving)).toBe('ignored');
+    expect(beginSave(saving)).toBe('ignored');
+  });
+
+  it('QEXP-14 closes an empty line without saving', () => {
+    const state = openLine();
+    expect(conclude(state)).toBe('close');
+    expect(afterConcludeSave()).toEqual({
+      open: false,
+      draft: { categoryId: '', description: '', amount: '' },
+      saving: false,
+      message: null,
+      focus: null,
+    });
+  });
+
+  it('QEXP-15 classifies a complete conclude draft for saving', () => {
+    const state = {
+      ...openLine(),
+      draft: { categoryId: 'cat-1', description: ' Almoço ', amount: '42.50' },
+    };
+    expect(conclude(state)).toBe('save');
+    expect(buildCreateInput(state.draft, 'card-1', '2026-12')).toMatchObject({
+      type: 'card',
+      cardId: 'card-1',
+      yearMonth: '2026-12',
+      description: 'Almoço',
+      amount: 42.5,
+    });
+  });
+
+  it('QEXP-16 closes and clears saving after a successful conclude save', () => {
+    expect(afterConcludeSave()).toEqual({
+      open: false,
+      draft: { categoryId: '', description: '', amount: '' },
+      saving: false,
+      message: null,
+      focus: null,
     });
   });
 });
